@@ -1,0 +1,332 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
+import { HeroSection } from '../HeroSection.jsx';
+import { PhilosophySection } from '../PhilosophySection.jsx';
+import { ProjectsSection } from '../ProjectsSection.jsx';
+import { TechSection } from '../TechSection.jsx';
+import { ContactSection } from '../ContactSection.jsx';
+import App from '../../../App.jsx';
+import { BRAND, CHAPTERS, CONTACT_EMAIL } from '../../../data/navigation.js';
+import { PILLARS } from '../../../data/pillars.js';
+import { PROJECT_FILTERS, PROJECTS } from '../../../data/projects.js';
+import { CONTINUOUS_LEARNING, TECH_GROUPS } from '../../../data/techStack.js';
+
+vi.mock('../../three/LiquidChromeCanvas', () => ({
+  default: function MockLiquidChromeCanvas() {
+    return <div data-testid="mock-liquid-chrome" aria-hidden="true" />;
+  },
+}));
+
+function MotionWrapper({ children }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation} strict>
+        {children}
+      </LazyMotion>
+    </MotionConfig>
+  );
+}
+
+function renderWithMotion(ui) {
+  return render(<MotionWrapper>{ui}</MotionWrapper>);
+}
+
+describe('Narrative Sections & App Integration', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  describe('HeroSection', () => {
+    it('renders H1 BEYOND THE INTERFACE. with responsive classes and [ 01 / 05 ] immediately before lazy Three.js resolves', async () => {
+      renderWithMotion(<HeroSection />);
+
+      const section = document.getElementById('hero-section');
+      expect(section).toBeInTheDocument();
+      expect(section).toHaveAttribute('data-chapter', '01');
+
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toHaveTextContent(/BEYOND\s*THE INTERFACE\./i);
+      expect(heading).toHaveClass('text-display-xl-mobile', 'md:text-display-xl');
+
+      expect(screen.getByText('[ 01 / 05 ]')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /EXPLORE MY WORK/i })).toHaveAttribute(
+        'href',
+        '#philosophy',
+      );
+
+      // Lazy Three.js should not block initial text paint
+      expect(screen.queryByTestId('mock-liquid-chrome')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
+    });
+  });
+
+  describe('PhilosophySection', () => {
+    it('renders chapter 02 heading with responsive typography and all 3 pillars', () => {
+      renderWithMotion(<PhilosophySection />);
+
+      const section = document.getElementById('philosophy');
+      expect(section).toBeInTheDocument();
+      expect(section).toHaveAttribute('data-chapter', '02');
+
+      const heading = screen.getByRole('heading', { level: 2 });
+      expect(heading).toHaveTextContent('DRIVEN BY CURIOSITY. BUILT THROUGH EXPERIMENTS.');
+      expect(heading).toHaveClass('text-headline-lg-mobile', 'md:text-headline-lg');
+
+      for (const pillar of PILLARS) {
+        expect(screen.getByText(pillar.code)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 3, name: pillar.title })).toBeInTheDocument();
+        expect(screen.getByText(pillar.footerLabel)).toBeInTheDocument();
+      }
+    });
+  });
+
+  describe('ProjectsSection', () => {
+    it('renders all 4 projects initially with lazy async images and filters cleanly across categories', async () => {
+      renderWithMotion(<ProjectsSection />);
+
+      const section = document.getElementById('projects');
+      expect(section).toBeInTheDocument();
+      expect(section).toHaveAttribute('data-chapter', '03');
+
+      const heading = screen.getByRole('heading', { level: 2 });
+      expect(heading).toHaveClass('text-headline-lg-mobile', 'md:text-headline-lg');
+
+      const filterContainer = document.getElementById('project-filters');
+      expect(filterContainer).toBeInTheDocument();
+      for (const filter of PROJECT_FILTERS) {
+        const btn = within(filterContainer).getByRole('button', { name: filter.label });
+        expect(btn).toHaveClass('py-2');
+      }
+
+      const allBtn = within(filterContainer).getByRole('button', { name: 'ALL' });
+      expect(allBtn).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getAllByRole('article')).toHaveLength(4);
+
+      const images = within(section).getAllByRole('img');
+      expect(images).toHaveLength(4);
+      images.forEach((img, index) => {
+        expect(img).toHaveAttribute('loading', 'lazy');
+        expect(img).toHaveAttribute('decoding', 'async');
+        expect(img).toHaveAttribute('src', PROJECTS[index].imageUrl);
+        expect(img).toHaveAttribute('alt', PROJECTS[index].imageAlt);
+      });
+
+      // MACHINE LEARNING -> 2 projects
+      fireEvent.click(within(filterContainer).getByRole('button', { name: 'MACHINE LEARNING' }));
+      await waitFor(() => {
+        expect(screen.getAllByRole('article')).toHaveLength(2);
+      });
+      expect(screen.getByText('Malicious URL Detection with Random Forest')).toBeInTheDocument();
+      expect(screen.getByText('Analyzing Market Sentiment on X')).toBeInTheDocument();
+
+      // CYBERSECURITY -> 1 project
+      fireEvent.click(within(filterContainer).getByRole('button', { name: 'CYBERSECURITY' }));
+      await waitFor(() => {
+        expect(screen.getAllByRole('article')).toHaveLength(1);
+      });
+      expect(screen.getByText('Malicious URL Detection with Random Forest')).toBeInTheDocument();
+
+      // RESEARCH -> 1 project
+      fireEvent.click(within(filterContainer).getByRole('button', { name: 'RESEARCH' }));
+      await waitFor(() => {
+        expect(screen.getAllByRole('article')).toHaveLength(1);
+      });
+      expect(screen.getByText('Analyzing Market Sentiment on X')).toBeInTheDocument();
+
+      // WEB DEVELOPMENT -> 2 projects
+      fireEvent.click(within(filterContainer).getByRole('button', { name: 'WEB DEVELOPMENT' }));
+      await waitFor(() => {
+        expect(screen.getAllByRole('article')).toHaveLength(2);
+      });
+      expect(screen.getByText('Student Admission Management System')).toBeInTheDocument();
+      expect(screen.getByText('Interactive Personal Portfolio')).toBeInTheDocument();
+
+      // ALL -> restores all 4 projects
+      fireEvent.click(allBtn);
+      await waitFor(() => {
+        expect(screen.getAllByRole('article')).toHaveLength(4);
+      });
+    });
+  });
+
+  describe('TechSection', () => {
+    it('renders 5 toolchain groups plus CONTINUOUS LEARNING card', () => {
+      renderWithMotion(<TechSection />);
+
+      const section = document.getElementById('tech');
+      expect(section).toBeInTheDocument();
+      expect(section).toHaveAttribute('data-chapter', '04');
+
+      const heading = screen.getByRole('heading', { level: 2 });
+      expect(heading).toHaveTextContent('TOOLS I WORK WITH');
+      expect(heading).toHaveClass('text-headline-lg-mobile', 'md:text-headline-lg');
+
+      for (const group of TECH_GROUPS) {
+        expect(screen.getByText(group.title)).toBeInTheDocument();
+        for (const item of group.items) {
+          expect(screen.getByText(item.name)).toBeInTheDocument();
+        }
+      }
+
+      expect(screen.getByText(CONTINUOUS_LEARNING.title)).toBeInTheDocument();
+      for (const item of CONTINUOUS_LEARNING.items) {
+        expect(screen.getByText(item)).toBeInTheDocument();
+      }
+      for (const tag of CONTINUOUS_LEARNING.footerTags) {
+        expect(screen.getByText(tag)).toBeInTheDocument();
+      }
+    });
+  });
+
+  describe('ContactSection', () => {
+    let originalClipboardDescriptor;
+    let originalIsSecureDescriptor;
+
+    beforeEach(() => {
+      originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+      originalIsSecureDescriptor = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
+    });
+
+    afterEach(() => {
+      if (originalClipboardDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+      } else {
+        delete navigator.clipboard;
+      }
+      if (originalIsSecureDescriptor) {
+        Object.defineProperty(window, 'isSecureContext', originalIsSecureDescriptor);
+      } else {
+        delete window.isSecureContext;
+      }
+    });
+
+    it('copies email to clipboard and displays COPIED TO CLIPBOARD on click', async () => {
+      vi.useFakeTimers();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(window, 'isSecureContext', {
+        configurable: true,
+        writable: true,
+        value: true,
+      });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        writable: true,
+        value: { writeText },
+      });
+
+      renderWithMotion(<ContactSection />);
+
+      const section = document.getElementById('contact');
+      expect(section).toBeInTheDocument();
+      expect(section).toHaveAttribute('data-chapter', '05');
+
+      const heading = screen.getByRole('heading', { level: 2 });
+      expect(heading).toHaveClass('text-headline-lg-mobile', 'md:text-headline-lg');
+
+      const button = document.getElementById('email-copy-btn');
+      expect(button).toHaveTextContent("LET'S TALK");
+      expect(button).toHaveAttribute('data-email', CONTACT_EMAIL);
+
+      await act(async () => {
+        fireEvent.click(button);
+        await Promise.resolve();
+      });
+
+      expect(writeText).toHaveBeenCalledWith(CONTACT_EMAIL);
+      expect(button).toHaveTextContent('COPIED TO CLIPBOARD');
+      expect(document.getElementById('email-btn-icon')).toHaveTextContent('done');
+
+      act(() => {
+        vi.advanceTimersByTime(2200);
+      });
+      expect(button).toHaveTextContent("LET'S TALK");
+      expect(document.getElementById('email-btn-icon')).toHaveTextContent('north_east');
+    });
+
+    it('falls back to mailto:hello@technologist.dev when clipboard write rejects', async () => {
+      const writeText = vi.fn().mockRejectedValue(new Error('Permission denied'));
+      Object.defineProperty(window, 'isSecureContext', {
+        configurable: true,
+        writable: true,
+        value: true,
+      });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        writable: true,
+        value: { writeText },
+      });
+
+      const originalLocation = window.location;
+      const locationMock = { href: 'http://localhost/' };
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        writable: true,
+        value: locationMock,
+      });
+
+      try {
+        renderWithMotion(<ContactSection />);
+        const button = document.getElementById('email-copy-btn');
+
+        await act(async () => {
+          fireEvent.click(button);
+          await Promise.resolve();
+        });
+
+        expect(writeText).toHaveBeenCalledWith(CONTACT_EMAIL);
+        expect(locationMock.href).toBe(`mailto:${CONTACT_EMAIL}`);
+        expect(button).toHaveTextContent("LET'S TALK");
+      } finally {
+        Object.defineProperty(window, 'location', {
+          configurable: true,
+          writable: true,
+          value: originalLocation,
+        });
+      }
+    });
+  });
+
+  describe('App', () => {
+    it('renders all 5 chapters, Header, Footer, and ChapterHud cleanly', async () => {
+      render(<App />);
+
+      expect(document.getElementById('desktop-nav')).toBeInTheDocument();
+      for (const chapter of CHAPTERS) {
+        const el = document.getElementById(chapter.id);
+        expect(el).toBeInTheDocument();
+        expect(el).toHaveAttribute('data-chapter', chapter.number);
+      }
+
+      expect(screen.getByTestId('chapter-hud')).toBeInTheDocument();
+      expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
+      expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
+    });
+  });
+
+  describe('Lean Vite index.html', () => {
+    it('preserves SEO/OG/favicons/fonts while dropping CDN scripts and inline styles/scripts', () => {
+      const htmlPath = resolve(process.cwd(), 'index.html');
+      const html = readFileSync(htmlPath, 'utf8');
+
+      expect(html).toContain('<html class="dark" lang="en">');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="twitter:card"');
+      expect(html).toContain('href="/favicon.svg"');
+      expect(html).toContain('href="/apple-touch-icon.png"');
+      expect(html).toContain('<div id="root"></div>');
+      expect(html).toContain('<script type="module" src="/src/main.jsx"></script>');
+
+      const materialLinks = html.match(/Material\+Symbols\+Outlined/g) ?? [];
+      expect(materialLinks).toHaveLength(1);
+
+      expect(html).not.toContain('cdn.tailwindcss.com');
+      expect(html).not.toContain('three.min.js');
+      expect(html).not.toContain('<style>');
+    });
+  });
+});

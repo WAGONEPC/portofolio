@@ -1,0 +1,47 @@
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
+import { CHAPTERS } from './data/navigation.js';
+import { useActiveChapter } from './hooks/useActiveChapter.js';
+import { Header } from './components/layout/Header.jsx';
+import { Footer } from './components/layout/Footer.jsx';
+import { ChapterHud } from './components/scrollytelling/ChapterHud.jsx';
+import { HeroSection } from './components/sections/HeroSection.jsx';
+import { PhilosophySection } from './components/sections/PhilosophySection.jsx';
+import { ProjectsSection } from './components/sections/ProjectsSection.jsx';
+import { TechSection } from './components/sections/TechSection.jsx';
+import { ContactSection } from './components/sections/ContactSection.jsx';
+
+/**
+ * Root single-page scrollytelling application wrapped in reduced-motion
+ * configuration and strict LazyMotion domAnimation context.
+ */
+export default function App() {
+  const { activeChapterId, activeChapter, isPastHero } = useActiveChapter(CHAPTERS);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation} strict>
+        <div className="bg-surface-container-lowest text-on-surface font-body-md text-body-md selection:bg-primary selection:text-on-primary min-h-screen">
+          <Header activeChapterId={activeChapterId} />
+
+          <main className="w-full bg-surface-container-lowest min-h-screen">
+            <div className="flex flex-col w-full text-on-surface">
+              <HeroSection />
+              <PhilosophySection />
+              <ProjectsSection />
+              <TechSection />
+              <ContactSection />
+            </div>
+          </main>
+
+          <ChapterHud
+            activeChapter={activeChapter}
+            totalChapters={CHAPTERS.length}
+            visible={isPastHero}
+          />
+
+          <Footer />
+        </div>
+      </LazyMotion>
+    </MotionConfig>
+  );
+}
