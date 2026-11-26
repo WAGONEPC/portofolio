@@ -118,7 +118,7 @@ describe('Narrative Sections & App Integration', () => {
   });
 
   describe('TechToolsMarquee', () => {
-    it('renders gently tilted parallel dark & light marquee bands at z-30 with img icons for Python, Antigravity, and Gemini', () => {
+    it('renders gently tilted parallel dark & light marquee bands at z-30 with img icons for Python, Antigravity, Gemini, and GitHub', () => {
       renderWithMotion(<TechToolsMarquee />);
 
       const marquee = document.getElementById('tech-marquee');
@@ -142,7 +142,7 @@ describe('Narrative Sections & App Integration', () => {
       const imageItems = [...TECH_STACK_MARQUEE_ITEMS, ...DEV_TOOLS_MARQUEE_ITEMS].filter(
         (item) => item.iconType === 'image',
       );
-      expect(imageItems.map((i) => i.name)).toEqual(['Python', 'Antigravity', 'Gemini']);
+      expect(imageItems.map((i) => i.name)).toEqual(['Python', 'Antigravity', 'Gemini', 'GitHub']);
       const renderedImgs = marquee.querySelectorAll('img');
       expect(renderedImgs.length).toBe(imageItems.length * 4);
       const renderedSrcs = new Set(Array.from(renderedImgs, (img) => img.getAttribute('src')));

@@ -86,4 +86,9 @@ export const DEV_TOOLS_MARQUEE_ITEMS = [
     iconType: 'devicon',
     iconClass: 'devicon-cloudflare-plain colored text-xl',
   },
+  {
+    name: 'GitHub',
+    iconType: 'image',
+    src: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg',
+  },
 ];
