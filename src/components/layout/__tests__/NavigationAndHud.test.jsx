@@ -1,0 +1,237 @@
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
+import { Header } from '../Header.jsx';
+import { MobileNavDrawer } from '../MobileNavDrawer.jsx';
+import { Footer } from '../Footer.jsx';
+import { ChapterHud } from '../../scrollytelling/ChapterHud.jsx';
+import { RevealBlock } from '../../scrollytelling/RevealBlock.jsx';
+import { BRAND, CHAPTERS, CONTACT_EMAIL, NAV_LINKS, SOCIAL_LINKS } from '../../../data/navigation.js';
+
+function MotionWrapper({ children }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation} strict>
+        {children}
+      </LazyMotion>
+    </MotionConfig>
+  );
+}
+
+function renderWithMotion(ui) {
+  return render(<MotionWrapper>{ui}</MotionWrapper>);
+}
+
+describe('Layout & Scrollytelling Chrome', () => {
+  beforeEach(() => {
+    document.body.style.overflow = '';
+  });
+
+  afterEach(() => {
+    cleanup();
+    document.body.style.overflow = '';
+    vi.restoreAllMocks();
+  });
+
+  describe('Header', () => {
+    it('renders brand, 5 desktop nav links highlighting active chapter, CTA, and mobile toggle', () => {
+      renderWithMotion(<Header activeChapterId="projects" />);
+
+      expect(screen.getByText(BRAND.name)).toBeInTheDocument();
+
+      const desktopNav = document.getElementById('desktop-nav');
+      expect(desktopNav).toBeInTheDocument();
+
+      const desktopLinks = within(desktopNav).getAllByRole('link');
+      expect(desktopLinks).toHaveLength(NAV_LINKS.length);
+
+      const activeLink = within(desktopNav).getByRole('link', { name: 'Projects' });
+      expect(activeLink).toHaveClass('text-primary', 'font-medium');
+      expect(activeLink).toHaveAttribute('href', '#projects');
+
+      const inactiveLink = within(desktopNav).getByRole('link', { name: 'Home' });
+      expect(inactiveLink).not.toHaveClass('text-primary', 'font-medium');
+
+      const ctaLink = screen.getByRole('link', { name: /Let's Talk/i });
+      expect(ctaLink).toHaveAttribute('href', '#contact');
+
+      const toggleButton = screen.getByRole('button', { name: /open navigation menu/i });
+      expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
+      expect(toggleButton).toHaveAttribute('aria-controls', 'mobile-nav-drawer');
+      expect(toggleButton).toHaveClass('min-h-[44px]', 'min-w-[44px]');
+    });
+
+    it('opens MobileNavDrawer, locks body overflow, and closes on Escape or nav link click', async () => {
+      renderWithMotion(<Header activeChapterId="projects" />);
+
+      const toggleButton = screen.getByRole('button', { name: /open navigation menu/i });
+      fireEvent.click(toggleButton);
+
+      expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
+      expect(document.body.style.overflow).toBe('hidden');
+
+      const drawer = await screen.findByRole('dialog', { name: /mobile navigation/i });
+      expect(drawer).toHaveAttribute('id', 'mobile-nav-drawer');
+      expect(within(drawer).getByRole('link', { name: /Projects/i })).toHaveClass(
+        'text-primary',
+        'font-medium',
+      );
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(document.body.style.overflow).toBe('');
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+      });
+      expect(
+        screen.getByRole('button', { name: /open navigation menu/i }),
+      ).toHaveAttribute('aria-expanded', 'false');
+
+      // Re-open and close via nav link click
+      fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
+      expect(document.body.style.overflow).toBe('hidden');
+
+      const reopenedDrawer = await screen.findByRole('dialog', { name: /mobile navigation/i });
+      fireEvent.click(within(reopenedDrawer).getByRole('link', { name: /About/i }));
+
+      expect(document.body.style.overflow).toBe('');
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('MobileNavDrawer', () => {
+    it('closes on backdrop click, preserves prior body overflow, and closes when matching desktop media query', async () => {
+      document.body.style.overflow = 'clip';
+      let changeListener = null;
+
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn((event, handler) => {
+          if (event === 'change') {
+            changeListener = handler;
+          }
+        }),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+
+      function DrawerHarness() {
+        const [isOpen, setIsOpen] = useState(true);
+        return (
+          <MobileNavDrawer
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            activeChapterId="tech"
+          />
+        );
+      }
+
+      const { rerender } = renderWithMotion(<DrawerHarness />);
+      expect(document.body.style.overflow).toBe('hidden');
+
+      const backdrop = screen.getByTestId('mobile-nav-backdrop');
+      fireEvent.click(backdrop);
+
+      expect(document.body.style.overflow).toBe('clip');
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+      });
+
+      // Test matchMedia desktop breakpoint crossing
+      const onClose = vi.fn();
+      rerender(
+        <MotionWrapper>
+          <MobileNavDrawer isOpen={true} onClose={onClose} activeChapterId="tech" />
+        </MotionWrapper>,
+      );
+
+      expect(document.body.style.overflow).toBe('hidden');
+      expect(typeof changeListener).toBe('function');
+
+      act(() => {
+        changeListener({ matches: true });
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('ChapterHud', () => {
+    it('renders active chapter counter and short label when visible={true} and hides unobtrusively when visible={false}', () => {
+      const chapterThree = CHAPTERS[2];
+      const { rerender } = renderWithMotion(
+        <ChapterHud
+          activeChapter={chapterThree}
+          totalChapters={CHAPTERS.length}
+          visible={true}
+        />,
+      );
+
+      const hud = screen.getByTestId('chapter-hud');
+      expect(hud).toHaveTextContent('[ 03 / 05 ]');
+      expect(hud).toHaveTextContent(chapterThree.shortLabel);
+      expect(hud).toHaveAttribute('aria-hidden', 'false');
+      expect(hud).not.toHaveClass('opacity-0', 'pointer-events-none');
+
+      const progressBar = screen.getByTestId('chapter-hud-progress');
+      expect(progressBar).toHaveClass('origin-left');
+
+      rerender(
+        <MotionWrapper>
+          <ChapterHud
+            activeChapter={chapterThree}
+            totalChapters={CHAPTERS.length}
+            visible={false}
+          />
+        </MotionWrapper>,
+      );
+
+      expect(hud).toHaveClass('pointer-events-none', 'opacity-0');
+      expect(hud).toHaveAttribute('aria-hidden', 'true');
+    });
+  });
+
+  describe('RevealBlock', () => {
+    it('renders children inside strict LazyMotion with custom className', () => {
+      renderWithMotion(
+        <RevealBlock className="custom-reveal" delay={0.1} yOffset={24}>
+          <p>Revealed Content</p>
+        </RevealBlock>,
+      );
+
+      const text = screen.getByText('Revealed Content');
+      expect(text).toBeInTheDocument();
+      expect(text.parentElement).toHaveClass('custom-reveal');
+    });
+  });
+
+  describe('Footer', () => {
+    it('renders brand metadata, copyright, and all 4 social/contact links', () => {
+      renderWithMotion(<Footer />);
+
+      expect(screen.getByText(BRAND.fullTitle)).toBeInTheDocument();
+      expect(screen.getByText(BRAND.tagline)).toBeInTheDocument();
+      expect(screen.getByText(BRAND.subTagline)).toBeInTheDocument();
+      expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
+
+      for (const social of SOCIAL_LINKS) {
+        const link = screen.getByRole('link', { name: new RegExp(social.shortLabel, 'i') });
+        expect(link).toHaveAttribute('href', social.href);
+        if (social.isExternal) {
+          expect(link).toHaveAttribute('target', '_blank');
+          expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        } else {
+          expect(link).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`);
+          expect(link).not.toHaveAttribute('target');
+        }
+      }
+    });
+  });
+});
