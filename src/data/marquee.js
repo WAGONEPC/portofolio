@@ -15,9 +15,9 @@ export const TECH_STACK_MARQUEE_ITEMS = [
     iconClass: 'devicon-tailwindcss-original colored text-xl',
   },
   {
-    name: 'Vite',
-    iconType: 'devicon',
-    iconClass: 'devicon-vitejs-plain colored text-xl',
+    name: 'ViteJS',
+    iconType: 'image',
+    src: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vitejs/vitejs-original.svg',
   },
   {
     name: 'PHP',
@@ -42,9 +42,9 @@ export const TECH_STACK_MARQUEE_ITEMS = [
     iconClass: 'devicon-javascript-plain colored text-xl',
   },
   {
-    name: 'JSX',
-    iconType: 'text',
-    label: '</>',
+    name: 'npm',
+    iconType: 'image',
+    src: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/npm/npm-original.svg',
   },
 ];
 

@@ -11,9 +11,15 @@ const CUSTOM_SVGS = {
 
 function MarqueeItemIcon({ item }) {
   if (item.iconType === 'image') {
+    const imageSrc =
+      item.src ??
+      (typeof item.iconClass === 'string' && /^(https?:|\/)/.test(item.iconClass)
+        ? item.iconClass
+        : undefined);
+
     return (
       <img
-        src={item.src}
+        src={imageSrc}
         alt=""
         loading="lazy"
         decoding="async"
