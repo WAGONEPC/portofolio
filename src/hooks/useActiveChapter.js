@@ -20,16 +20,34 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
       return undefined;
     }
 
+    const intersectingRatios = new Map();
+
     const sectionObserver = new IntersectionObserver(
       (entries) => {
-        const intersecting = entries.filter((entry) => entry.isIntersecting);
-        if (intersecting.length === 0) return;
+        for (const entry of entries) {
+          const id = entry.target?.id;
+          if (!id) continue;
 
-        const bestEntry = intersecting.reduce((best, current) =>
-          current.intersectionRatio > best.intersectionRatio ? current : best,
-        );
-        if (bestEntry.target?.id) {
-          setActiveChapterId(bestEntry.target.id);
+          if (entry.isIntersecting) {
+            intersectingRatios.set(id, entry.intersectionRatio ?? 0);
+          } else {
+            intersectingRatios.delete(id);
+          }
+        }
+
+        if (intersectingRatios.size === 0) return;
+
+        let bestId = null;
+        let bestRatio = -1;
+        for (const [id, ratio] of intersectingRatios.entries()) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        }
+
+        if (bestId) {
+          setActiveChapterId(bestId);
         }
       },
       { rootMargin: '-20% 0px -65% 0px' },

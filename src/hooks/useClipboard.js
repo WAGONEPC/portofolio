@@ -56,6 +56,10 @@ export function useClipboard({ resetMs = 2200, onFallback } = {}) {
         }
       }
 
+      if (!isMountedRef.current) {
+        return false;
+      }
+
       const fallbackHandler = onFallback ?? defaultFallback;
       fallbackHandler(text);
       return false;

@@ -73,6 +73,48 @@ describe('useActiveChapter', () => {
     expect(result.current.activeChapter.id).toBe('projects');
   });
 
+  it('reverts activeChapter to still-intersecting upper section when lower section exits on scroll-up', () => {
+    const { result } = renderHook(() => useActiveChapter(CHAPTERS));
+    const sectionObserver = observerInstances[0];
+    const philosophyEl = document.getElementById('philosophy');
+    const projectsEl = document.getElementById('projects');
+
+    act(() => {
+      sectionObserver.trigger([
+        {
+          target: philosophyEl,
+          isIntersecting: true,
+          intersectionRatio: 0.4,
+        },
+      ]);
+    });
+    expect(result.current.activeChapterId).toBe('philosophy');
+
+    act(() => {
+      sectionObserver.trigger([
+        {
+          target: projectsEl,
+          isIntersecting: true,
+          intersectionRatio: 0.6,
+        },
+      ]);
+    });
+    expect(result.current.activeChapterId).toBe('projects');
+
+    act(() => {
+      sectionObserver.trigger([
+        {
+          target: projectsEl,
+          isIntersecting: false,
+          intersectionRatio: 0,
+        },
+      ]);
+    });
+
+    expect(result.current.activeChapterId).toBe('philosophy');
+    expect(result.current.activeChapter.number).toBe('02');
+  });
+
   it('tracks isPastHero when #hero-section leaves and re-enters the viewport', () => {
     const { result } = renderHook(() => useActiveChapter(CHAPTERS));
     const heroObserver = observerInstances[1];
@@ -302,5 +344,35 @@ describe('useClipboard', () => {
         value: originalLocation,
       });
     }
+  });
+
+  it('does not invoke fallback when writeText rejects after unmount', async () => {
+    let rejectWrite;
+    const pendingWrite = new Promise((_, reject) => {
+      rejectWrite = reject;
+    });
+    const writeText = vi.fn(() => pendingWrite);
+    const onFallback = vi.fn();
+
+    setSecureContext(true);
+    setClipboard(writeText);
+
+    const { result, unmount } = renderHook(() => useClipboard({ onFallback }));
+
+    let copyPromise;
+    act(() => {
+      copyPromise = result.current.copyText('hello@technologist.dev');
+    });
+
+    unmount();
+
+    let resolved;
+    await act(async () => {
+      rejectWrite(new Error('Late rejection after unmount'));
+      resolved = await copyPromise;
+    });
+
+    expect(resolved).toBe(false);
+    expect(onFallback).not.toHaveBeenCalled();
   });
 });
