@@ -118,13 +118,16 @@ describe('Narrative Sections & App Integration', () => {
   });
 
   describe('TechToolsMarquee', () => {
-    it('renders parallel dark & light marquee bands at z-30 without scissor rotations', () => {
+    it('renders gently tilted parallel dark & light marquee bands at z-30 with img icons for Python, Antigravity, and Gemini', () => {
       renderWithMotion(<TechToolsMarquee />);
 
       const marquee = document.getElementById('tech-marquee');
       expect(marquee).toBeInTheDocument();
       expect(marquee).toHaveClass('overflow-hidden', 'z-30');
       expect(marquee).not.toHaveAttribute('data-chapter');
+
+      const parallelWrapper = screen.getByTestId('marquee-parallel-bands');
+      expect(parallelWrapper).toHaveClass('-rotate-2', 'md:-rotate-[2.5deg]');
 
       const bands = marquee.querySelectorAll('.marquee-wrapper');
       expect(bands).toHaveLength(2);
@@ -134,6 +137,17 @@ describe('Narrative Sections & App Integration', () => {
 
       for (const item of [...TECH_STACK_MARQUEE_ITEMS, ...DEV_TOOLS_MARQUEE_ITEMS]) {
         expect(within(marquee).getAllByText(item.name).length).toBeGreaterThanOrEqual(1);
+      }
+
+      const imageItems = [...TECH_STACK_MARQUEE_ITEMS, ...DEV_TOOLS_MARQUEE_ITEMS].filter(
+        (item) => item.iconType === 'image',
+      );
+      expect(imageItems.map((i) => i.name)).toEqual(['Python', 'Antigravity', 'Gemini']);
+      const renderedImgs = marquee.querySelectorAll('img');
+      expect(renderedImgs.length).toBe(imageItems.length * 4);
+      const renderedSrcs = new Set(Array.from(renderedImgs, (img) => img.getAttribute('src')));
+      for (const item of imageItems) {
+        expect(renderedSrcs.has(item.src)).toBe(true);
       }
 
       expect(marquee.querySelector('.animate-marquee-right')).toBeInTheDocument();
@@ -466,15 +480,16 @@ describe('Narrative Sections & App Integration', () => {
       expect(
         screen.getByRole('heading', {
           level: 2,
-          name: /DIGERAKKAN RASA INGIN TAHU\./i,
+          name: /BERAWAL DARI RASA INGIN TAHU\./i,
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('heading', { level: 2, name: /ALAT YANG SAYA GUNAKAN/i }),
+        screen.getByRole('heading', { level: 2, name: /TEKNOLOGI & TOOLS YANG SAYA GUNAKAN/i }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { level: 2, name: /PUNYA IDE MENARIK\?/i }),
       ).toBeInTheDocument();
+      expect(screen.getByText('Navigasi')).toBeInTheDocument();
       expect(screen.getByText('Dibangun dengan rasa ingin tahu')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'SEMUA' })).toBeInTheDocument();
 
