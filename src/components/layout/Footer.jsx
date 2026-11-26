@@ -6,7 +6,10 @@ import { BRAND, SOCIAL_LINKS } from '../../data/navigation.js';
  */
 export function Footer() {
   return (
-    <footer className="w-full bg-surface-container-lowest border-t border-surface-container py-space-xl">
+    <footer
+      id="site-footer"
+      className="w-full bg-surface-container-lowest border-t border-surface-container py-space-xl"
+    >
       <div className="max-w-7xl mx-auto px-gutter flex flex-col gap-space-lg">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md pb-space-lg border-b border-surface-container">
           <div className="flex flex-col gap-space-xs">

@@ -349,9 +349,72 @@ describe('Narrative Sections & App Integration', () => {
         expect(el).toHaveAttribute('data-chapter', chapter.number);
       }
 
+      expect(document.getElementById('site-footer')).toBeInTheDocument();
       expect(screen.getByTestId('chapter-hud')).toBeInTheDocument();
       expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
       expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
+    });
+
+    it('hides ChapterHud when #site-footer enters the viewport and restores it when leaving', async () => {
+      const originalIntersectionObserver = globalThis.IntersectionObserver;
+      const observers = [];
+
+      globalThis.IntersectionObserver = class MockIntersectionObserver {
+        constructor(callback, options = {}) {
+          this.callback = callback;
+          this.options = options;
+          this.observed = [];
+          this.observe = vi.fn((el) => {
+            this.observed.push(el);
+          });
+          this.unobserve = vi.fn();
+          this.disconnect = vi.fn();
+          observers.push(this);
+        }
+
+        trigger(entries) {
+          this.callback(entries, this);
+        }
+      };
+
+      try {
+        render(<App />);
+
+        const heroEl = document.getElementById('hero-section');
+        const footerEl = document.getElementById('site-footer');
+        const hud = screen.getByTestId('chapter-hud');
+
+        const heroObserver = observers.find((obs) => obs.observed.includes(heroEl) && obs.observed.length === 1);
+        const footerObserver = observers.find((obs) => obs.observed.includes(footerEl));
+
+        expect(heroObserver).toBeDefined();
+        expect(footerObserver).toBeDefined();
+        expect(hud).toHaveAttribute('aria-hidden', 'true');
+
+        act(() => {
+          heroObserver.trigger([
+            { target: heroEl, isIntersecting: false, boundingClientRect: { top: -200 } },
+          ]);
+        });
+        expect(hud).toHaveAttribute('aria-hidden', 'false');
+        expect(hud).toHaveClass('opacity-100');
+
+        act(() => {
+          footerObserver.trigger([{ target: footerEl, isIntersecting: true }]);
+        });
+        expect(hud).toHaveAttribute('aria-hidden', 'true');
+        expect(hud).toHaveClass('opacity-0', 'pointer-events-none');
+
+        act(() => {
+          footerObserver.trigger([{ target: footerEl, isIntersecting: false }]);
+        });
+        expect(hud).toHaveAttribute('aria-hidden', 'false');
+        expect(hud).toHaveClass('opacity-100');
+
+        expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
+      } finally {
+        globalThis.IntersectionObserver = originalIntersectionObserver;
+      }
     });
   });
 

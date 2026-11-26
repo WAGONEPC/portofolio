@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Tracks the currently active scrollytelling chapter and whether the viewport
- * has scrolled past the hero section.
+ * Tracks the currently active scrollytelling chapter, whether the viewport has
+ * scrolled past the hero section, and whether the footer is visible.
  */
-export function useActiveChapter(chapters = [], heroId = 'hero-section') {
+export function useActiveChapter(
+  chapters = [],
+  heroId = 'hero-section',
+  footerId = 'site-footer',
+) {
   const firstChapter = chapters[0] ?? null;
   const [activeChapterId, setActiveChapterId] = useState(
     () => firstChapter?.id ?? heroId,
   );
   const [isPastHero, setIsPastHero] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
 
   useEffect(() => {
     if (
@@ -122,9 +127,27 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
       heroObserver.observe(heroElement);
     }
 
+    const footerElement = document.getElementById(footerId);
+    let footerObserver = null;
+
+    if (footerElement) {
+      footerObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            setIsFooterVisible(Boolean(entry.isIntersecting));
+          }
+        },
+        { threshold: 0.15 },
+      );
+      footerObserver.observe(footerElement);
+    } else {
+      setIsFooterVisible(false);
+    }
+
     return () => {
       sectionObserver.disconnect();
       heroObserver?.disconnect();
+      footerObserver?.disconnect();
       window.removeEventListener('scroll', scheduleSync);
       window.removeEventListener('resize', scheduleSync);
       if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
@@ -132,7 +155,7 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
         rafId = null;
       }
     };
-  }, [chapters, heroId]);
+  }, [chapters, heroId, footerId]);
 
   const activeChapter =
     chapters.find((chapter) => chapter.id === activeChapterId) ?? firstChapter;
@@ -141,5 +164,6 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
     activeChapterId,
     activeChapter,
     isPastHero,
+    isFooterVisible,
   };
 }

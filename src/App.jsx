@@ -15,7 +15,8 @@ import { ContactSection } from './components/sections/ContactSection.jsx';
  * configuration and strict LazyMotion domAnimation context.
  */
 export default function App() {
-  const { activeChapterId, activeChapter, isPastHero } = useActiveChapter(CHAPTERS);
+  const { activeChapterId, activeChapter, isPastHero, isFooterVisible } =
+    useActiveChapter(CHAPTERS);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -36,7 +37,7 @@ export default function App() {
           <ChapterHud
             activeChapter={activeChapter}
             totalChapters={CHAPTERS.length}
-            visible={isPastHero}
+            visible={isPastHero && !isFooterVisible}
           />
 
           <Footer />

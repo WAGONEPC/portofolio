@@ -30,9 +30,10 @@ describe('useActiveChapter', () => {
       }
     };
 
-    document.body.innerHTML = CHAPTERS.map(
-      (chapter) => `<section id="${chapter.id}"></section>`,
-    ).join('');
+    document.body.innerHTML = [
+      ...CHAPTERS.map((chapter) => `<section id="${chapter.id}"></section>`),
+      '<footer id="site-footer"></footer>',
+    ].join('');
   });
 
   afterEach(() => {
@@ -42,17 +43,22 @@ describe('useActiveChapter', () => {
     vi.restoreAllMocks();
   });
 
-  it('defaults to chapter 01 (hero-section) with isPastHero false', () => {
+  it('defaults to chapter 01 (hero-section) with isPastHero and isFooterVisible false', () => {
     const { result } = renderHook(() => useActiveChapter(CHAPTERS));
 
     expect(result.current.activeChapterId).toBe('hero-section');
     expect(result.current.activeChapter).toEqual(CHAPTERS[0]);
     expect(result.current.activeChapter.number).toBe('01');
     expect(result.current.isPastHero).toBe(false);
-    expect(observerInstances).toHaveLength(2);
+    expect(result.current.isFooterVisible).toBe(false);
+    expect(observerInstances).toHaveLength(3);
     expect(observerInstances[0].options.rootMargin).toBe('-20% 0px -65% 0px');
     expect(observerInstances[0].options.threshold).toEqual([0, 0.1, 0.25, 0.5, 0.75]);
     expect(observerInstances[1].options.threshold).toBe(0.15);
+    expect(observerInstances[2].options.threshold).toBe(0.15);
+    expect(observerInstances[2].observed).toEqual([
+      document.getElementById('site-footer'),
+    ]);
   });
 
   it('updates activeChapter when IntersectionObserver fires isIntersecting for #projects', () => {
@@ -147,16 +153,59 @@ describe('useActiveChapter', () => {
     expect(result.current.isPastHero).toBe(false);
   });
 
-  it('disconnects both observers on unmount', () => {
+  it('tracks isFooterVisible when #site-footer enters and leaves the viewport', () => {
+    const { result } = renderHook(() => useActiveChapter(CHAPTERS));
+    const footerObserver = observerInstances[2];
+    const footerEl = document.getElementById('site-footer');
+
+    expect(result.current.isFooterVisible).toBe(false);
+
+    act(() => {
+      footerObserver.trigger([
+        {
+          target: footerEl,
+          isIntersecting: true,
+        },
+      ]);
+    });
+
+    expect(result.current.isFooterVisible).toBe(true);
+
+    act(() => {
+      footerObserver.trigger([
+        {
+          target: footerEl,
+          isIntersecting: false,
+        },
+      ]);
+    });
+
+    expect(result.current.isFooterVisible).toBe(false);
+  });
+
+  it('disconnects all observers on unmount', () => {
     const { unmount } = renderHook(() => useActiveChapter(CHAPTERS));
 
-    expect(observerInstances).toHaveLength(2);
-    const [sectionObserver, heroObserver] = observerInstances;
+    expect(observerInstances).toHaveLength(3);
+    const [sectionObserver, heroObserver, footerObserver] = observerInstances;
 
     unmount();
 
     expect(sectionObserver.disconnect).toHaveBeenCalledTimes(1);
     expect(heroObserver.disconnect).toHaveBeenCalledTimes(1);
+    expect(footerObserver.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('guards cleanly when #site-footer is missing from DOM', () => {
+    document.body.innerHTML = CHAPTERS.map(
+      (chapter) => `<section id="${chapter.id}"></section>`,
+    ).join('');
+
+    const { result, unmount } = renderHook(() => useActiveChapter(CHAPTERS));
+
+    expect(observerInstances).toHaveLength(2);
+    expect(result.current.isFooterVisible).toBe(false);
+    expect(() => unmount()).not.toThrow();
   });
 
   it('guards cleanly when DOM nodes or IntersectionObserver are missing', () => {
@@ -168,6 +217,7 @@ describe('useActiveChapter', () => {
     expect(result.current.activeChapterId).toBe('hero-section');
     expect(result.current.activeChapter).toEqual(CHAPTERS[0]);
     expect(result.current.isPastHero).toBe(false);
+    expect(result.current.isFooterVisible).toBe(false);
     expect(() => unmount()).not.toThrow();
   });
 
