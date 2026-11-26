@@ -1,15 +1,11 @@
 import { useEffect, useRef } from 'react';
 import {
-  AdditiveBlending,
-  CanvasTexture,
   FogExp2,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  Points,
-  PointsMaterial,
   Raycaster,
   Scene,
   Vector2,
@@ -22,7 +18,6 @@ const PLANE_DEPTH = 180;
 const MOBILE_BREAKPOINT = 768;
 const BACKDROP_COLOR = 0x050505;
 const WIREFRAME_COLOR = 0xd8dde3;
-const PARTICLE_COLOR = 0xffffff;
 const CAMERA_BASE_Y = 32;
 const CAMERA_BASE_Z = 54;
 const CAMERA_LOOK_AT = [0, -2, -6];
@@ -34,33 +29,6 @@ function getViewportProfile(viewportWidth) {
     segmentsY: isMobile ? 42 : 85,
     pixelRatio: Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2),
   };
-}
-
-function createDotTexture() {
-  const size = 64;
-  const cvs = document.createElement('canvas');
-  cvs.width = size;
-  cvs.height = size;
-  const ctx = cvs.getContext?.('2d');
-
-  if (ctx) {
-    const grad = ctx.createRadialGradient(
-      size / 2,
-      size / 2,
-      0,
-      size / 2,
-      size / 2,
-      size / 2,
-    );
-    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(0.3, 'rgba(235, 245, 255, 0.85)');
-    grad.addColorStop(0.7, 'rgba(180, 200, 225, 0.25)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-  }
-
-  return new CanvasTexture(cvs);
 }
 
 function updateWaveGeometry({
@@ -105,7 +73,7 @@ function updateWaveGeometry({
 
 /**
  * Adaptive, viewport-gated Three.js Liquid Chrome Wave hero backdrop.
- * Preserves the three-layer monochrome chrome terrain and raycasted ripples
+ * Renders the monochrome chrome wireframe terrain and dark occlusion sheet
  * while scaling mesh density for mobile, tracking scroll depth, and honoring
  * reduced-motion and WebGL fallback constraints.
  */
@@ -128,8 +96,6 @@ export default function LiquidChromeCanvas({ heroRef, scrollProgressRef }) {
     let renderer = null;
     let geometry = null;
     let wireframeMaterial = null;
-    let pointsMaterial = null;
-    let dotTexture = null;
     let darkMaterial = null;
     let observer = null;
     let animationFrameId = null;
@@ -178,10 +144,6 @@ export default function LiquidChromeCanvas({ heroRef, scrollProgressRef }) {
       geometry = null;
       wireframeMaterial?.dispose();
       wireframeMaterial = null;
-      pointsMaterial?.dispose();
-      pointsMaterial = null;
-      dotTexture?.dispose();
-      dotTexture = null;
       darkMaterial?.dispose();
       darkMaterial = null;
       renderer?.dispose();
@@ -236,22 +198,10 @@ export default function LiquidChromeCanvas({ heroRef, scrollProgressRef }) {
         color: WIREFRAME_COLOR,
         wireframe: true,
         transparent: true,
-        opacity: 0.38,
+        opacity: 0.42,
         depthWrite: false,
       });
       scene.add(new Mesh(geometry, wireframeMaterial));
-
-      dotTexture = createDotTexture();
-      pointsMaterial = new PointsMaterial({
-        color: PARTICLE_COLOR,
-        size: 1.6,
-        map: dotTexture,
-        transparent: true,
-        opacity: 0.88,
-        blending: AdditiveBlending,
-        depthWrite: false,
-      });
-      scene.add(new Points(geometry, pointsMaterial));
 
       darkMaterial = new MeshBasicMaterial({
         color: BACKDROP_COLOR,

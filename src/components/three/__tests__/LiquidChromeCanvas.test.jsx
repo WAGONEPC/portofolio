@@ -417,10 +417,15 @@ describe('LiquidChromeCanvas', () => {
     expect(rafSpy).not.toHaveBeenCalled();
   });
 
-  it('handles null 2D canvas context gracefully without crashing', () => {
-    HTMLCanvasElement.prototype.getContext.mockReturnValueOnce(null);
+  it('renders wireframe lines only without intersection dot points or 2D canvas textures', () => {
+    render(<LiquidChromeCanvas />);
 
-    expect(() => render(<LiquidChromeCanvas />)).not.toThrow();
+    expect(threeMock.exports.Points).not.toHaveBeenCalled();
+    expect(threeMock.exports.PointsMaterial).not.toHaveBeenCalled();
+    expect(threeMock.exports.CanvasTexture).not.toHaveBeenCalled();
+    expect(threeMock.state.pointsObjects).toHaveLength(0);
+    expect(threeMock.state.meshes).toHaveLength(2);
+    expect(threeMock.state.meshMaterials[0].options.wireframe).toBe(true);
     expect(threeMock.state.renderers[0].render).toHaveBeenCalled();
   });
 
@@ -502,8 +507,6 @@ describe('LiquidChromeCanvas', () => {
     const renderer = threeMock.state.renderers[0];
     const geometry = threeMock.state.geometries[0];
     const [wireframeMaterial, darkMaterial] = threeMock.state.meshMaterials;
-    const pointsMaterial = threeMock.state.pointsMaterials[0];
-    const dotTexture = threeMock.state.textures[0];
     const observer = observerInstances[0];
     const activeRafId = rafSpy.mock.results[0].value;
 
@@ -522,8 +525,6 @@ describe('LiquidChromeCanvas', () => {
 
     expect(geometry.dispose).toHaveBeenCalledTimes(1);
     expect(wireframeMaterial.dispose).toHaveBeenCalledTimes(1);
-    expect(pointsMaterial.dispose).toHaveBeenCalledTimes(1);
-    expect(dotTexture.dispose).toHaveBeenCalledTimes(1);
     expect(darkMaterial.dispose).toHaveBeenCalledTimes(1);
     expect(renderer.dispose).toHaveBeenCalledTimes(1);
   });

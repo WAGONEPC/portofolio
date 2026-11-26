@@ -295,23 +295,30 @@ describe('Layout & Scrollytelling Chrome', () => {
   });
 
   describe('Footer', () => {
-    it('renders brand metadata, copyright, and all 4 social/contact links', () => {
+    it('renders oversized wordmark, Explore & Connect columns, copyright, and icon links', () => {
       renderWithMotion(<Footer />);
 
-      expect(screen.getByText(BRAND.fullTitle)).toBeInTheDocument();
-      expect(screen.getByText(BRAND.tagline)).toBeInTheDocument();
+      const footer = document.getElementById('site-footer');
+      expect(footer).toBeInTheDocument();
+      expect(screen.getByText('Built with curiosity')).toBeInTheDocument();
       expect(screen.getByText(BRAND.subTagline)).toBeInTheDocument();
       expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
+      expect(screen.getAllByText(BRAND.name).length).toBeGreaterThanOrEqual(2);
+
+      for (const navLink of NAV_LINKS) {
+        const link = within(footer).getByRole('link', { name: navLink.label });
+        expect(link).toHaveAttribute('href', navLink.href);
+      }
 
       for (const social of SOCIAL_LINKS) {
-        const link = screen.getByRole('link', { name: new RegExp(social.shortLabel, 'i') });
-        expect(link).toHaveAttribute('href', social.href);
+        const iconLink = within(footer).getByRole('link', { name: social.label });
+        expect(iconLink).toHaveAttribute('href', social.href);
         if (social.isExternal) {
-          expect(link).toHaveAttribute('target', '_blank');
-          expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+          expect(iconLink).toHaveAttribute('target', '_blank');
+          expect(iconLink).toHaveAttribute('rel', 'noopener noreferrer');
         } else {
-          expect(link).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`);
-          expect(link).not.toHaveAttribute('target');
+          expect(iconLink).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`);
+          expect(iconLink).not.toHaveAttribute('target');
         }
       }
     });
