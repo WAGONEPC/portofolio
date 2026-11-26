@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { Header } from '../Header.jsx';
+import { LanguageSwitcher } from '../LanguageSwitcher.jsx';
 import { MobileNavDrawer } from '../MobileNavDrawer.jsx';
 import { Footer } from '../Footer.jsx';
+import { LanguageProvider } from '../../../context/LanguageContext.jsx';
 import { ChapterHud } from '../../scrollytelling/ChapterHud.jsx';
 import { RevealBlock } from '../../scrollytelling/RevealBlock.jsx';
 import { BRAND, CHAPTERS, CONTACT_EMAIL, NAV_LINKS, SOCIAL_LINKS } from '../../../data/navigation.js';
@@ -43,6 +45,8 @@ describe('Layout & Scrollytelling Chrome', () => {
 
   afterEach(() => {
     motionMockState.reducedMotion = false;
+    window.localStorage?.clear();
+    document.documentElement.lang = 'en';
     cleanup();
     document.body.style.overflow = '';
     vi.restoreAllMocks();
@@ -294,8 +298,45 @@ describe('Layout & Scrollytelling Chrome', () => {
     });
   });
 
+  describe('LanguageSwitcher', () => {
+    it('switches between EN and ID, updates document lang and localStorage, and closes on Escape or outside click', () => {
+      renderWithMotion(
+        <LanguageProvider>
+          <LanguageSwitcher />
+        </LanguageProvider>,
+      );
+
+      const trigger = screen.getByRole('button', { name: /select language/i });
+      expect(trigger).toHaveTextContent('EN');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      const listbox = screen.getByRole('listbox');
+      expect(listbox).toBeInTheDocument();
+
+      fireEvent.click(within(listbox).getByRole('button', { name: /Bahasa Indonesia/i }));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(document.documentElement.lang).toBe('id');
+      expect(window.localStorage.getItem('wagonepc-lang')).toBe('id');
+      expect(screen.getByRole('button', { name: /pilih bahasa/i })).toHaveTextContent('ID');
+
+      // Open again and close on Escape
+      fireEvent.click(screen.getByRole('button', { name: /pilih bahasa/i }));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+      // Open again and close on outside pointerdown
+      fireEvent.click(screen.getByRole('button', { name: /pilih bahasa/i }));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+  });
+
   describe('Footer', () => {
-    it('renders oversized wordmark, Explore & Connect columns, copyright, and icon links', () => {
+    it('renders oversized per-letter scatter wordmark, Explore & Connect columns, copyright, and icon links', () => {
       renderWithMotion(<Footer />);
 
       const footer = document.getElementById('site-footer');
@@ -303,7 +344,16 @@ describe('Layout & Scrollytelling Chrome', () => {
       expect(screen.getByText('Built with curiosity')).toBeInTheDocument();
       expect(screen.getByText(BRAND.subTagline)).toBeInTheDocument();
       expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
-      expect(screen.getAllByText(BRAND.name).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText(BRAND.name)).toBeInTheDocument();
+
+      const scatterWordmark = screen.getByTestId('footer-scatter-wordmark');
+      expect(scatterWordmark).toHaveAttribute('aria-label', BRAND.name);
+      for (let i = 0; i < BRAND.name.length; i += 1) {
+        expect(screen.getByTestId(`wordmark-letter-${i}`)).toHaveTextContent(BRAND.name[i]);
+      }
+
+      fireEvent.mouseEnter(scatterWordmark);
+      fireEvent.mouseLeave(scatterWordmark);
 
       for (const navLink of NAV_LINKS) {
         const link = within(footer).getByRole('link', { name: navLink.label });

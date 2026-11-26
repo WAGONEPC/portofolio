@@ -1,5 +1,6 @@
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { CHAPTERS } from './data/navigation.js';
+import { LanguageProvider, useLanguage } from './context/LanguageContext.jsx';
 import { useActiveChapter } from './hooks/useActiveChapter.js';
 import { Header } from './components/layout/Header.jsx';
 import { Footer } from './components/layout/Footer.jsx';
@@ -11,40 +12,50 @@ import { ProjectsSection } from './components/sections/ProjectsSection.jsx';
 import { TechSection } from './components/sections/TechSection.jsx';
 import { ContactSection } from './components/sections/ContactSection.jsx';
 
-/**
- * Root single-page scrollytelling application wrapped in reduced-motion
- * configuration and strict LazyMotion domAnimation context.
- */
-export default function App() {
-  const { activeChapterId, activeChapter, isPastHero, isFooterVisible } =
-    useActiveChapter(CHAPTERS);
+function PortfolioShell() {
+  const { chapters } = useLanguage();
+  const { activeChapterId, isPastHero, isFooterVisible } = useActiveChapter(CHAPTERS);
+  const localizedChapter =
+    chapters.find((chapter) => chapter.id === activeChapterId) ?? chapters[0];
 
   return (
-    <MotionConfig reducedMotion="user">
-      <LazyMotion features={domAnimation} strict>
-        <div className="bg-surface-container-lowest text-on-surface font-body-md text-body-md selection:bg-primary selection:text-on-primary min-h-screen">
-          <Header activeChapterId={activeChapterId} />
+    <div className="bg-surface-container-lowest text-on-surface font-body-md text-body-md selection:bg-primary selection:text-on-primary min-h-screen">
+      <Header activeChapterId={activeChapterId} />
 
-          <main className="w-full bg-surface-container-lowest min-h-screen">
-            <div className="flex flex-col w-full text-on-surface">
-              <HeroSection />
-              <PhilosophySection />
-              <TechToolsMarquee />
-              <ProjectsSection />
-              <TechSection />
-              <ContactSection />
-            </div>
-          </main>
-
-          <ChapterHud
-            activeChapter={activeChapter}
-            totalChapters={CHAPTERS.length}
-            visible={isPastHero && !isFooterVisible}
-          />
-
-          <Footer />
+      <main className="w-full bg-surface-container-lowest min-h-screen">
+        <div className="flex flex-col w-full text-on-surface">
+          <HeroSection />
+          <TechToolsMarquee />
+          <PhilosophySection />
+          <ProjectsSection />
+          <TechSection />
+          <ContactSection />
         </div>
-      </LazyMotion>
-    </MotionConfig>
+      </main>
+
+      <ChapterHud
+        activeChapter={localizedChapter}
+        totalChapters={chapters.length}
+        visible={isPastHero && !isFooterVisible}
+      />
+
+      <Footer />
+    </div>
+  );
+}
+
+/**
+ * Root single-page scrollytelling application wrapped in LanguageProvider,
+ * reduced-motion configuration, and strict LazyMotion domAnimation context.
+ */
+export default function App() {
+  return (
+    <LanguageProvider>
+      <MotionConfig reducedMotion="user">
+        <LazyMotion features={domAnimation} strict>
+          <PortfolioShell />
+        </LazyMotion>
+      </MotionConfig>
+    </LanguageProvider>
   );
 }

@@ -1,4 +1,7 @@
-import { BRAND, NAV_LINKS, SOCIAL_LINKS } from '../../data/navigation.js';
+import { useState } from 'react';
+import { m, useReducedMotion } from 'motion/react';
+import { SOCIAL_LINKS } from '../../data/navigation.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 
 const CONNECT_LABELS = {
   GITHUB: 'GitHub',
@@ -6,6 +9,17 @@ const CONNECT_LABELS = {
   INSTAGRAM: 'Instagram',
   EMAIL: 'Email',
 };
+
+const LETTER_SCATTER_OFFSETS = [
+  { x: -24, y: -18, rotate: -14, scale: 1.04 },
+  { x: -14, y: 16, rotate: 9, scale: 0.96 },
+  { x: -6, y: -22, rotate: -7, scale: 1.05 },
+  { x: 0, y: 18, rotate: 11, scale: 0.95 },
+  { x: 6, y: -20, rotate: -10, scale: 1.05 },
+  { x: 14, y: 15, rotate: 8, scale: 0.96 },
+  { x: 20, y: -17, rotate: 13, scale: 1.04 },
+  { x: 28, y: 14, rotate: -12, scale: 0.97 },
+];
 
 function SocialIcon({ shortLabel }) {
   switch (shortLabel) {
@@ -37,10 +51,16 @@ function SocialIcon({ shortLabel }) {
 }
 
 /**
- * Minimalist editorial footer inspired by oversized wordmark typography on a
- * deep black surface with crisp white links and clean two-column navigation.
+ * Minimalist editorial footer featuring an interactive scatter-on-hover
+ * wordmark on a deep black surface with crisp white links and bilingual support.
  */
 export function Footer() {
+  const { brand, navLinks, ui } = useLanguage();
+  const [isWordmarkScattered, setIsWordmarkScattered] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  const letters = Array.from(brand.name);
+
   return (
     <footer
       id="site-footer"
@@ -51,20 +71,20 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-gutter items-start">
           <div className="md:col-span-6 flex flex-col gap-space-xs">
             <p className="font-headline-md text-headline-md md:text-[28px] md:leading-[34px] text-primary font-medium tracking-tight">
-              Built with curiosity
+              {ui.footerHeading}
             </p>
             <p className="font-body-sm text-body-sm text-on-surface-variant max-w-xs leading-relaxed">
-              {BRAND.subTagline}
+              {brand.subTagline}
             </p>
           </div>
 
           <div className="md:col-span-6 grid grid-cols-2 gap-10 sm:gap-16 md:justify-self-end md:min-w-[300px]">
             <div className="flex flex-col gap-3">
               <span className="font-body-sm text-body-sm text-outline font-medium">
-                Explore
+                {ui.footerExplore}
               </span>
               <ul className="flex flex-col gap-2.5">
-                {NAV_LINKS.map((link) => (
+                {navLinks.map((link) => (
                   <li key={link.chapterId}>
                     <a
                       href={link.href}
@@ -79,7 +99,7 @@ export function Footer() {
 
             <div className="flex flex-col gap-3">
               <span className="font-body-sm text-body-sm text-outline font-medium">
-                Connect
+                {ui.footerConnect}
               </span>
               <ul className="flex flex-col gap-2.5">
                 {SOCIAL_LINKS.map((link) => (
@@ -100,13 +120,45 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Middle Giant Typographic Wordmark */}
-        <div className="w-full py-2 md:py-4 select-none">
+        {/* Middle Giant Interactive Scatter Wordmark */}
+        <div className="w-full py-6 md:py-10 select-none flex justify-center">
           <div
-            aria-hidden="true"
-            className="font-display-xl font-bold tracking-[-0.045em] leading-[0.88] text-primary text-center whitespace-nowrap text-[clamp(2.75rem,13.6vw,11.75rem)]"
+            data-testid="footer-scatter-wordmark"
+            aria-label={brand.name}
+            onMouseEnter={() => setIsWordmarkScattered(true)}
+            onMouseLeave={() => setIsWordmarkScattered(false)}
+            className="inline-flex items-center justify-center font-display-xl font-bold tracking-[-0.045em] leading-[0.88] text-primary whitespace-nowrap text-[clamp(2.75rem,13.6vw,11.75rem)] cursor-default"
           >
-            {BRAND.name}
+            {letters.map((char, index) => {
+              const offset =
+                LETTER_SCATTER_OFFSETS[index % LETTER_SCATTER_OFFSETS.length];
+
+              return (
+                <m.span
+                  key={`${char}-${index}`}
+                  aria-hidden="true"
+                  data-testid={`wordmark-letter-${index}`}
+                  className="inline-block will-change-transform"
+                  animate={
+                    !prefersReducedMotion && isWordmarkScattered
+                      ? offset
+                      : { x: 0, y: 0, rotate: 0, scale: 1 }
+                  }
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : {
+                          type: 'spring',
+                          stiffness: 260,
+                          damping: 16,
+                          mass: 0.7,
+                        }
+                  }
+                >
+                  {char}
+                </m.span>
+              );
+            })}
           </div>
         </div>
 
@@ -114,16 +166,16 @@ export function Footer() {
         <div className="border-t border-white/10 pt-space-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-md">
           <div className="flex flex-wrap items-center gap-x-space-lg gap-y-space-xs">
             <span className="font-headline-md text-[18px] font-semibold tracking-tight text-primary">
-              {BRAND.name}
+              {brand.name}
             </span>
             <span className="font-body-sm text-body-sm text-on-surface-variant">
               Sayyid Abdullah Azzam
             </span>
             <span className="font-body-sm text-body-sm text-outline">
-              {BRAND.locationTag}
+              {brand.locationTag}
             </span>
             <span className="font-body-sm text-body-sm text-outline">
-              {BRAND.copyright}
+              {brand.copyright}
             </span>
           </div>
 

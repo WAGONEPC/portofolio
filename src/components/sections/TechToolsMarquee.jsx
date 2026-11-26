@@ -81,16 +81,17 @@ function MarqueeTrack({ items, direction, variant }) {
 }
 
 /**
- * Dual angled criss-cross marquee displaying core tech stacks (top dark band,
- * moving right) and engineering tools (bottom light band, moving left).
+ * Dual parallel horizontal marquee ribbons displaying core tech stacks
+ * (top dark band moving right) and engineering tools (bottom light band
+ * moving left), elevated above neighboring sections above Chapter 02.
  */
 export function TechToolsMarquee() {
   return (
-    <RevealBlock yOffset={24} initialScale={0.98}>
+    <RevealBlock yOffset={24} initialScale={0.98} className="relative z-30">
       <section
         id="tech-marquee"
         aria-label="Technology stack and engineering tools marquee"
-        className="relative flex min-h-[300px] w-full items-center justify-center overflow-hidden bg-surface-container-lowest py-16 md:min-h-[380px]"
+        className="relative z-30 flex w-full flex-col justify-center gap-3 md:gap-4 overflow-hidden bg-surface-container-lowest py-8 md:py-12"
       >
         <div
           aria-hidden="true"
@@ -101,13 +102,13 @@ export function TechToolsMarquee() {
           className="pointer-events-none absolute inset-y-0 right-0 z-20 w-12 md:w-28 bg-gradient-to-l from-surface-container-lowest to-transparent"
         />
 
-        {/* Pita Atas: Tech Stack -> Bergerak ke KANAN, miring turun */}
-        <div className="marquee-wrapper absolute z-10 w-[145%] origin-[82%_50%] rotate-[14deg] border-y border-white/10 bg-zinc-950 py-3 shadow-xl md:rotate-[9deg] md:py-3.5">
+        {/* Pita Atas: Tech Stack -> Sejajar horizontal, bergerak ke KANAN */}
+        <div className="marquee-wrapper relative z-10 w-full border-y border-white/10 bg-zinc-950 py-3 shadow-xl md:py-3.5">
           <MarqueeTrack items={TECH_STACK_MARQUEE_ITEMS} direction="right" variant="dark" />
         </div>
 
-        {/* Pita Bawah: Tools -> Bergerak ke KIRI, miring naik (menyilang di ujung kanan) */}
-        <div className="marquee-wrapper absolute z-0 w-[145%] origin-[82%_50%] -rotate-[14deg] border-y border-zinc-200 bg-zinc-100 py-3 shadow-md md:-rotate-[9deg] md:py-3.5">
+        {/* Pita Bawah: Tools -> Sejajar horizontal, bergerak ke KIRI */}
+        <div className="marquee-wrapper relative z-10 w-full border-y border-zinc-200 bg-zinc-100 py-3 shadow-md md:py-3.5">
           <MarqueeTrack items={DEV_TOOLS_MARQUEE_ITEMS} direction="left" variant="light" />
         </div>
       </section>

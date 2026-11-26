@@ -7,6 +7,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { SOCIAL_LINKS } from '../../data/navigation.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 
 const LiquidChromeCanvas = lazy(() => import('../three/LiquidChromeCanvas'));
 
@@ -16,6 +17,7 @@ const LiquidChromeCanvas = lazy(() => import('../three/LiquidChromeCanvas'));
  * waiting for the lazy-loaded Three.js WebGL scene.
  */
 export function HeroSection() {
+  const { ui } = useLanguage();
   const heroRef = useRef(null);
   const scrollProgressRef = useRef(0);
   const prefersReducedMotion = useReducedMotion();
@@ -65,19 +67,18 @@ export function HeroSection() {
       >
         <div className="flex items-center gap-space-xs">
           <span className="font-mono-tag text-mono-tag text-outline tracking-widest uppercase">
-            TECHNOLOGY ENTHUSIAST / INDONESIA
+            {ui.heroKicker}
           </span>
         </div>
 
         <h1 className="font-display-xl text-display-xl-mobile md:text-display-xl tracking-tighter text-primary uppercase select-none leading-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-          BEYOND
+          {ui.heroTitleLine1}
           <br />
-          THE INTERFACE.
+          {ui.heroTitleLine2}
         </h1>
 
         <p className="font-body-lg text-body-lg text-secondary max-w-xl font-light leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-          I&apos;m Sayyid Abdullah Azzam, known as WAGONEPC. I explore technology, build digital
-          systems, and turn curiosity into practical solutions through continuous experimentation.
+          {ui.heroBio}
         </p>
 
         <div className="pt-space-md pointer-events-auto">
@@ -92,7 +93,7 @@ export function HeroSection() {
               arrow_downward
             </span>
             <span className="font-mono-code text-mono-code tracking-wider uppercase font-medium">
-              EXPLORE MY WORK
+              {ui.heroCta}
             </span>
           </a>
         </div>
@@ -108,7 +109,7 @@ export function HeroSection() {
             <div className="w-1/5 h-full bg-primary transition-all duration-500" />
           </div>
           <span className="font-mono-tag text-mono-tag uppercase text-outline tracking-widest hidden md:inline">
-            BUILDING · LEARNING · EXPERIMENTING
+            {ui.heroStatus}
           </span>
         </div>
 

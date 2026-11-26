@@ -1,12 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import { BRAND, NAV_LINKS } from '../../data/navigation.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
+import { LanguageSwitcher } from './LanguageSwitcher.jsx';
 import { MobileNavDrawer } from './MobileNavDrawer.jsx';
 
 /**
- * Global floating navigation header with desktop chapter links, CTA button,
- * and mobile drawer trigger.
+ * Global floating navigation header with desktop chapter links, language switcher,
+ * CTA button, and mobile drawer trigger.
  */
 export function Header({ activeChapterId = 'hero-section' }) {
+  const { brand, navLinks, ui } = useLanguage();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const toggleButtonRef = useRef(null);
 
@@ -22,13 +24,13 @@ export function Header({ activeChapterId = 'hero-section' }) {
           <div className="flex items-center gap-space-md">
             <a className="flex items-center gap-space-sm group" href="#hero-section">
               <img
-                alt={BRAND.logoAlt}
+                alt={brand.logoAlt}
                 className="h-7 w-auto object-contain"
-                src={BRAND.logoSrc}
+                src={brand.logoSrc}
               />
               <span className="h-4 w-px bg-surface-container-highest" aria-hidden="true" />
               <span className="font-mono-tag text-mono-tag tracking-wider uppercase text-on-surface">
-                {BRAND.name}
+                {brand.name}
               </span>
             </a>
           </div>
@@ -39,7 +41,7 @@ export function Header({ activeChapterId = 'hero-section' }) {
             id="desktop-nav"
             aria-label="Primary"
           >
-            {NAV_LINKS.map((link) => {
+            {navLinks.map((link) => {
               const isActive = link.chapterId === activeChapterId;
 
               return (
@@ -59,13 +61,15 @@ export function Header({ activeChapterId = 'hero-section' }) {
             })}
           </nav>
 
-          {/* Call to Action & Mobile Menu Trigger */}
+          {/* Language Switcher, Call to Action & Mobile Menu Trigger */}
           <div className="flex items-center gap-space-sm">
+            <LanguageSwitcher />
+
             <a
               className="hidden sm:inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-surface-container border border-surface-variant text-on-surface font-body-sm text-body-sm hover:bg-primary hover:text-on-primary hover:border-primary transition-all duration-200 group"
               href="#contact"
             >
-              <span>Let&apos;s Talk</span>
+              <span>{ui.letsTalk}</span>
               <span
                 className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
                 aria-hidden="true"
@@ -81,7 +85,7 @@ export function Header({ activeChapterId = 'hero-section' }) {
               className="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-surface-container border border-surface-variant text-on-surface hover:border-primary transition-colors"
               aria-expanded={isDrawerOpen}
               aria-controls="mobile-nav-drawer"
-              aria-label={isDrawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={isDrawerOpen ? ui.closeMenu : ui.openMenu}
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 {isDrawerOpen ? 'close' : 'menu'}

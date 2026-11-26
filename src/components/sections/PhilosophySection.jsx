@@ -1,10 +1,13 @@
-import { PILLARS } from '../../data/pillars.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 import { RevealBlock } from '../scrollytelling/RevealBlock.jsx';
+import { SpotlightCard } from '../ui/SpotlightCard.jsx';
 
 /**
  * Chapter 02: Philosophy & three core engineering exploration pillars.
  */
 export function PhilosophySection() {
+  const { pillars, ui } = useLanguage();
+
   return (
     <section
       id="philosophy"
@@ -17,38 +20,32 @@ export function PhilosophySection() {
           <div className="flex flex-col gap-space-xs">
             <div className="flex items-center gap-space-xs">
               <span className="font-mono-tag text-mono-tag text-outline tracking-widest uppercase">
-                02 — ABOUT ME
+                {ui.aboutKicker}
               </span>
             </div>
             <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg tracking-tight text-primary uppercase">
-              DRIVEN BY CURIOSITY. BUILT THROUGH EXPERIMENTS.
+              {ui.aboutTitle}
             </h2>
           </div>
 
           <p className="font-body-md text-body-md text-secondary max-w-xl font-light leading-relaxed">
-            I believe the best way to understand technology is to explore how things work beneath
-            the surface. From writing code to understanding infrastructure, I enjoy learning,
-            experimenting, and building things that solve real problems.
+            {ui.aboutDesc}
           </p>
         </div>
       </RevealBlock>
 
       {/* 3-Column Minimalist Exploration Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-        {PILLARS.map((pillar, index) => (
+        {pillars.map((pillar, index) => (
           <RevealBlock
-            key={pillar.code}
+            key={pillar.icon}
             delay={index * 0.12}
             yOffset={36}
             initialScale={0.94}
             className="h-full"
           >
-            <div className="group relative h-full overflow-hidden flex flex-col justify-between p-space-lg rounded bg-surface-container-low hover:bg-surface-container border border-white/[0.05] hover:border-white/20 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-20px_rgba(0,0,0,0.8)] motion-reduce:hover:translate-y-0 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-              />
-              <div className="flex flex-col gap-space-md">
+            <SpotlightCard className="h-full flex flex-col justify-between p-space-lg bg-surface-container-low hover:bg-surface-container border border-white/[0.06] hover:border-white/20 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-20px_rgba(0,0,0,0.8)] motion-reduce:hover:translate-y-0 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out">
+              <div className="relative z-20 flex flex-col gap-space-md">
                 <div className="flex items-center justify-between gap-space-sm">
                   <span className="font-mono-code text-mono-code text-outline tracking-wider uppercase group-hover:text-primary transition-colors">
                     {pillar.code}
@@ -70,10 +67,10 @@ export function PhilosophySection() {
                 </p>
               </div>
 
-              <div className="pt-space-xl flex items-center justify-between font-mono-tag text-mono-tag text-outline uppercase tracking-widest">
+              <div className="relative z-20 pt-space-xl flex items-center justify-between font-mono-tag text-mono-tag text-outline uppercase tracking-widest">
                 <span>{pillar.footerLabel}</span>
               </div>
-            </div>
+            </SpotlightCard>
           </RevealBlock>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import { m, useScroll, useSpring } from 'motion/react';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 
 /**
  * Floating scrollytelling chapter indicator and continuous GPU-composited
@@ -9,6 +10,7 @@ export function ChapterHud({
   totalChapters = 5,
   visible = false,
 }) {
+  const { ui } = useLanguage();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -24,7 +26,7 @@ export function ChapterHud({
   return (
     <m.aside
       data-testid="chapter-hud"
-      aria-label="Reading progress"
+      aria-label={ui.readingProgress}
       aria-hidden={!visible}
       className={`fixed bottom-5 right-gutter z-40 transition-all duration-300 motion-reduce:transition-none ${
         visible

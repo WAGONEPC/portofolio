@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, m } from 'motion/react';
-import { BRAND, NAV_LINKS } from '../../data/navigation.js';
+import { useLanguage } from '../../context/LanguageContext.jsx';
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -16,6 +16,7 @@ export function MobileNavDrawer({
   activeChapterId,
   returnFocusRef,
 }) {
+  const { brand, navLinks, ui } = useLanguage();
   const drawerRef = useRef(null);
   const closeButtonRef = useRef(null);
   const previousFocusedElementRef = useRef(null);
@@ -170,7 +171,7 @@ export function MobileNavDrawer({
             id="mobile-nav-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Mobile navigation"
+            aria-label={ui.mobileNavLabel}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -179,13 +180,13 @@ export function MobileNavDrawer({
           >
             <div className="flex items-center justify-between pb-space-md border-b border-surface-container-high">
               <span className="font-mono-tag text-mono-tag tracking-widest uppercase text-on-surface-variant">
-                {BRAND.name}
+                {brand.name}
               </span>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={onClose}
-                aria-label="Close navigation menu"
+                aria-label={ui.closeMenu}
                 className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-surface-container border border-surface-variant text-on-surface hover:border-primary transition-colors"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -195,7 +196,7 @@ export function MobileNavDrawer({
             </div>
 
             <nav aria-label="Mobile" className="flex flex-col gap-space-xs py-space-lg">
-              {NAV_LINKS.map((link, index) => {
+              {navLinks.map((link, index) => {
                 const isActive = link.chapterId === activeChapterId;
                 const chapterIndex = String(index + 1).padStart(2, '0');
 
@@ -226,7 +227,7 @@ export function MobileNavDrawer({
                 onClick={handleNavLinkClick}
                 className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-2.5 rounded-full bg-surface-container border border-surface-variant text-on-surface font-body-sm text-body-sm hover:bg-primary hover:text-on-primary hover:border-primary transition-all duration-200 group"
               >
-                <span>Let&apos;s Talk</span>
+                <span>{ui.letsTalk}</span>
                 <span
                   className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
                   aria-hidden="true"
@@ -235,7 +236,7 @@ export function MobileNavDrawer({
                 </span>
               </a>
               <p className="font-mono-tag text-mono-tag uppercase tracking-widest text-outline text-center">
-                {BRAND.locationTag}
+                {brand.locationTag}
               </p>
             </div>
           </m.aside>

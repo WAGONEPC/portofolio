@@ -52,6 +52,8 @@ function renderWithMotion(ui) {
 describe('Narrative Sections & App Integration', () => {
   afterEach(() => {
     motionMockState.reducedMotion = false;
+    window.localStorage?.clear();
+    document.documentElement.lang = 'en';
     cleanup();
     vi.restoreAllMocks();
     vi.useRealTimers();
@@ -116,13 +118,19 @@ describe('Narrative Sections & App Integration', () => {
   });
 
   describe('TechToolsMarquee', () => {
-    it('renders dark tech-stack and light dev-tools criss-cross marquee tracks with all items', () => {
+    it('renders parallel dark & light marquee bands at z-30 without scissor rotations', () => {
       renderWithMotion(<TechToolsMarquee />);
 
       const marquee = document.getElementById('tech-marquee');
       expect(marquee).toBeInTheDocument();
-      expect(marquee).toHaveClass('overflow-hidden');
+      expect(marquee).toHaveClass('overflow-hidden', 'z-30');
       expect(marquee).not.toHaveAttribute('data-chapter');
+
+      const bands = marquee.querySelectorAll('.marquee-wrapper');
+      expect(bands).toHaveLength(2);
+      for (const band of bands) {
+        expect(band.className).not.toMatch(/rotate-\[/);
+      }
 
       for (const item of [...TECH_STACK_MARQUEE_ITEMS, ...DEV_TOOLS_MARQUEE_ITEMS]) {
         expect(within(marquee).getAllByText(item.name).length).toBeGreaterThanOrEqual(1);
@@ -130,6 +138,54 @@ describe('Narrative Sections & App Integration', () => {
 
       expect(marquee.querySelector('.animate-marquee-right')).toBeInTheDocument();
       expect(marquee.querySelector('.animate-marquee-left')).toBeInTheDocument();
+    });
+  });
+
+  describe('Cursor Spotlight Cards', () => {
+    it('tracks mouse pointer coordinates via CSS variables on Philosophy, Projects, Tech, and Contact cards', () => {
+      const { unmount } = renderWithMotion(
+        <>
+          <PhilosophySection />
+          <ProjectsSection />
+          <TechSection />
+          <ContactSection />
+        </>,
+      );
+
+      // 3 pillars + 4 projects + 6 tech cards + 1 contact CTA card = 14 spotlight cards
+      expect(screen.getAllByTestId('card-spotlight-surface')).toHaveLength(14);
+      expect(screen.getAllByTestId('card-spotlight-border')).toHaveLength(14);
+
+      const contactHeading = screen.getByRole('heading', {
+        level: 2,
+        name: /HAVE SOMETHING IN MIND\?/i,
+      });
+      const contactCard = contactHeading.closest('.group');
+      expect(contactCard).toBeInTheDocument();
+
+      contactCard.getBoundingClientRect = vi.fn(() => ({
+        left: 100,
+        top: 200,
+        width: 800,
+        height: 300,
+      }));
+
+      fireEvent.pointerMove(contactCard, {
+        clientX: 250,
+        clientY: 280,
+        pointerType: 'mouse',
+      });
+      expect(contactCard.style.getPropertyValue('--spot-x')).toBe('150px');
+      expect(contactCard.style.getPropertyValue('--spot-y')).toBe('80px');
+
+      // Touch pointer moves should not update desktop spotlight coordinates
+      fireEvent.pointerMove(contactCard, {
+        clientX: 300,
+        clientY: 320,
+        pointerType: 'touch',
+      });
+      expect(contactCard.style.getPropertyValue('--spot-x')).toBe('150px');
+      unmount();
     });
   });
 
@@ -383,18 +439,50 @@ describe('Narrative Sections & App Integration', () => {
       }
 
       expect(document.getElementById('site-footer')).toBeInTheDocument();
-      const philosophyEl = document.getElementById('philosophy');
+      const heroEl = document.getElementById('hero-section');
       const marqueeEl = document.getElementById('tech-marquee');
-      const projectsEl = document.getElementById('projects');
+      const philosophyEl = document.getElementById('philosophy');
       expect(marqueeEl).toBeInTheDocument();
       expect(
-        philosophyEl.compareDocumentPosition(marqueeEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+        heroEl.compareDocumentPosition(marqueeEl) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(
-        marqueeEl.compareDocumentPosition(projectsEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+        marqueeEl.compareDocumentPosition(philosophyEl) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(screen.getByTestId('chapter-hud')).toBeInTheDocument();
       expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
+      expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
+    });
+
+    it('switches entire page copy between English and Bahasa Indonesia via LanguageSwitcher', async () => {
+      render(<App />);
+
+      const langTrigger = screen.getByRole('button', { name: /select language/i });
+      fireEvent.click(langTrigger);
+      fireEvent.click(screen.getByRole('button', { name: /Bahasa Indonesia/i }));
+
+      expect(document.documentElement.lang).toBe('id');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/MELAMPAUI\s*ANTARMUKA\./i);
+      expect(
+        screen.getByRole('heading', {
+          level: 2,
+          name: /DIGERAKKAN RASA INGIN TAHU\./i,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 2, name: /ALAT YANG SAYA GUNAKAN/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 2, name: /PUNYA IDE MENARIK\?/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Dibangun dengan rasa ingin tahu')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'SEMUA' })).toBeInTheDocument();
+
+      // Switch back to English
+      fireEvent.click(screen.getByRole('button', { name: /pilih bahasa/i }));
+      fireEvent.click(screen.getByRole('button', { name: /English/i }));
+      expect(document.documentElement.lang).toBe('en');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/BEYOND\s*THE INTERFACE\./i);
       expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
     });
 
