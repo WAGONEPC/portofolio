@@ -17,3 +17,6 @@ desktop.ini
 *.swp
 *.swo
 
+# Local git worktrees
+.worktrees/
+
