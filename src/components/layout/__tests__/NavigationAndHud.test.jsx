@@ -9,6 +9,19 @@ import { ChapterHud } from '../../scrollytelling/ChapterHud.jsx';
 import { RevealBlock } from '../../scrollytelling/RevealBlock.jsx';
 import { BRAND, CHAPTERS, CONTACT_EMAIL, NAV_LINKS, SOCIAL_LINKS } from '../../../data/navigation.js';
 
+const motionMockState = vi.hoisted(() => ({
+  reducedMotion: false,
+}));
+
+vi.mock('motion/react', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useReducedMotion: () =>
+      motionMockState.reducedMotion || actual.useReducedMotion(),
+  };
+});
+
 function MotionWrapper({ children }) {
   return (
     <MotionConfig reducedMotion="user">
@@ -29,6 +42,7 @@ describe('Layout & Scrollytelling Chrome', () => {
   });
 
   afterEach(() => {
+    motionMockState.reducedMotion = false;
     cleanup();
     document.body.style.overflow = '';
     vi.restoreAllMocks();
@@ -261,6 +275,22 @@ describe('Layout & Scrollytelling Chrome', () => {
       const text = screen.getByText('Revealed Content');
       expect(text).toBeInTheDocument();
       expect(text.parentElement).toHaveClass('custom-reveal');
+      expect(text.parentElement.style.opacity).toBe('0');
+    });
+
+    it('renders immediately visible without initial opacity: 0 when prefers-reduced-motion matches', () => {
+      motionMockState.reducedMotion = true;
+
+      renderWithMotion(
+        <RevealBlock className="reduced-reveal">
+          <p>Static Content</p>
+        </RevealBlock>,
+      );
+
+      const text = screen.getByText('Static Content');
+      expect(text.parentElement).toHaveClass('reduced-reveal');
+      expect(text.parentElement.style.opacity).not.toBe('0');
+      expect(text.parentElement.style.transform).toBe('');
     });
   });
 

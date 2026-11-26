@@ -180,6 +180,19 @@ describe('Narrative Sections & App Integration', () => {
         expect(screen.getAllByRole('article')).toHaveLength(4);
       });
     });
+
+    it('starts project cards prepared for scroll-in reveal and skips hidden initial state under reduced motion', () => {
+      const { unmount } = renderWithMotion(<ProjectsSection />);
+      const initialCards = screen.getAllByRole('article');
+      expect(initialCards[0].style.opacity).toBe('0');
+      unmount();
+
+      motionMockState.reducedMotion = true;
+      renderWithMotion(<ProjectsSection />);
+      const reducedCards = screen.getAllByRole('article');
+      expect(reducedCards[0].style.opacity).not.toBe('0');
+      expect(reducedCards[0].style.transform).toBe('');
+    });
   });
 
   describe('TechSection', () => {

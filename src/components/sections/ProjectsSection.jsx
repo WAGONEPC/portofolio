@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AnimatePresence, m } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { PROJECT_FILTERS, PROJECTS } from '../../data/projects.js';
 import { RevealBlock } from '../scrollytelling/RevealBlock.jsx';
 
@@ -8,6 +8,8 @@ import { RevealBlock } from '../scrollytelling/RevealBlock.jsx';
  */
 export function ProjectsSection() {
   const [activeFilter, setActiveFilter] = useState('all');
+  const [hasFiltered, setHasFiltered] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   const filteredProjects = useMemo(
     () =>
@@ -17,6 +19,11 @@ export function ProjectsSection() {
     [activeFilter],
   );
 
+  const handleFilterSelect = (filterKey) => {
+    setHasFiltered(true);
+    setActiveFilter(filterKey);
+  };
+
   return (
     <section
       id="projects"
@@ -24,7 +31,7 @@ export function ProjectsSection() {
       className="w-full px-gutter md:px-margin py-space-xl flex flex-col gap-space-lg bg-surface-container-lowest"
     >
       {/* Header with Interactive Category Filter Switcher */}
-      <RevealBlock>
+      <RevealBlock yOffset={24} initialScale={1}>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md pb-space-sm">
           <div className="flex flex-col gap-space-xs">
             <span className="font-mono-tag text-mono-tag text-outline tracking-widest uppercase">
@@ -56,7 +63,7 @@ export function ProjectsSection() {
                   type="button"
                   data-filter={filter.key}
                   aria-pressed={isActive}
-                  onClick={() => setActiveFilter(filter.key)}
+                  onClick={() => handleFilterSelect(filter.key)}
                   className={`filter-btn px-4 py-2 min-h-[44px] sm:min-h-[36px] rounded-full font-mono-tag text-mono-tag uppercase tracking-wider transition-colors whitespace-nowrap ${
                     isActive
                       ? 'bg-primary text-on-primary'
@@ -74,26 +81,56 @@ export function ProjectsSection() {
       {/* Projects Grid: 2x2 Precision Specimen Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter pt-space-xs">
         <AnimatePresence mode="sync">
-          {filteredProjects.map((project, index) => (
-            <m.article
-              key={project.id}
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{
-                opacity: 0,
-                y: -8,
-                scale: 0.98,
-                transition: { duration: 0.16, delay: 0 },
-              }}
-              transition={{
-                duration: 0.24,
-                delay: index * 0.03,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              data-category={project.categories.join(' ')}
-              className="project-item group flex flex-col rounded overflow-hidden bg-surface-container-low hover:bg-surface-container transition-colors duration-300"
-            >
-              <div className="relative w-full h-64 overflow-hidden bg-surface-container-lowest">
+          {filteredProjects.map((project, index) => {
+            const enterDelay = hasFiltered
+              ? index * 0.06
+              : (index % 2) * 0.12 + Math.floor(index / 2) * 0.08;
+
+            return (
+              <m.article
+                key={project.id}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : hasFiltered
+                      ? { opacity: 0, y: 20, scale: 0.96 }
+                      : { opacity: 0, y: 40, scale: 0.94 }
+                }
+                animate={hasFiltered ? { opacity: 1, y: 0, scale: 1 } : undefined}
+                whileInView={!hasFiltered ? { opacity: 1, y: 0, scale: 1 } : undefined}
+                viewport={!hasFiltered ? { once: true, amount: 0.16 } : undefined}
+                whileHover={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: -6, transition: { duration: 0.22, delay: 0, ease: 'easeOut' } }
+                }
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0, transition: { duration: 0 } }
+                    : {
+                        opacity: 0,
+                        y: -12,
+                        scale: 0.96,
+                        transition: { duration: 0.18, delay: 0 },
+                      }
+                }
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : {
+                        duration: hasFiltered ? 0.38 : 0.65,
+                        delay: enterDelay,
+                        ease: [0.16, 1, 0.3, 1],
+                      }
+                }
+                data-category={project.categories.join(' ')}
+                className="project-item group relative flex flex-col rounded overflow-hidden bg-surface-container-low hover:bg-surface-container border border-white/[0.05] hover:border-white/20 hover:shadow-[0_22px_50px_-20px_rgba(0,0,0,0.85)] transition-[background-color,border-color,box-shadow] duration-300"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                />
+                <div className="relative w-full h-64 overflow-hidden bg-surface-container-lowest">
                 <img
                   src={project.imageUrl}
                   alt={project.imageAlt}
@@ -154,7 +191,8 @@ export function ProjectsSection() {
                 </div>
               </div>
             </m.article>
-          ))}
+            );
+          })}
         </AnimatePresence>
       </div>
     </section>

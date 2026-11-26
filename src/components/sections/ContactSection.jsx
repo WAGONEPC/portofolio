@@ -17,8 +17,8 @@ export function ContactSection() {
       data-chapter="05"
       className="w-full px-gutter md:px-margin py-space-xl my-space-lg bg-surface-container-lowest"
     >
-      <RevealBlock>
-        <div className="relative overflow-hidden rounded p-space-lg sm:p-space-xl md:p-16 bg-surface-container-low flex flex-col md:flex-row items-start md:items-center justify-between gap-space-xl">
+      <RevealBlock yOffset={34} initialScale={0.95}>
+        <div className="relative overflow-hidden rounded p-space-lg sm:p-space-xl md:p-16 bg-surface-container-low border border-white/[0.05] flex flex-col md:flex-row items-start md:items-center justify-between gap-space-xl">
           <div
             className="absolute -right-20 -bottom-20 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none"
             aria-hidden="true"

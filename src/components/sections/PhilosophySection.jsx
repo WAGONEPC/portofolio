@@ -12,7 +12,7 @@ export function PhilosophySection() {
       className="w-full px-gutter md:px-margin py-space-xl flex flex-col gap-space-xl bg-surface-container-lowest"
     >
       {/* Section Identifier Header */}
-      <RevealBlock>
+      <RevealBlock yOffset={24} initialScale={1}>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md pb-space-md">
           <div className="flex flex-col gap-space-xs">
             <div className="flex items-center gap-space-xs">
@@ -36,8 +36,18 @@ export function PhilosophySection() {
       {/* 3-Column Minimalist Exploration Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
         {PILLARS.map((pillar, index) => (
-          <RevealBlock key={pillar.code} delay={index * 0.08} className="h-full">
-            <div className="group relative h-full flex flex-col justify-between p-space-lg rounded bg-surface-container-low hover:bg-surface-container transition-all duration-300">
+          <RevealBlock
+            key={pillar.code}
+            delay={index * 0.12}
+            yOffset={36}
+            initialScale={0.94}
+            className="h-full"
+          >
+            <div className="group relative h-full overflow-hidden flex flex-col justify-between p-space-lg rounded bg-surface-container-low hover:bg-surface-container border border-white/[0.05] hover:border-white/20 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-20px_rgba(0,0,0,0.8)] motion-reduce:hover:translate-y-0 transition-[transform,background-color,border-color,box-shadow] duration-300 ease-out">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+              />
               <div className="flex flex-col gap-space-md">
                 <div className="flex items-center justify-between gap-space-sm">
                   <span className="font-mono-code text-mono-code text-outline tracking-wider uppercase group-hover:text-primary transition-colors">
