@@ -1,5 +1,11 @@
-import { Suspense, lazy, useRef } from 'react';
-import { m, useMotionValueEvent, useScroll, useTransform } from 'motion/react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import {
+  m,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import { SOCIAL_LINKS } from '../../data/navigation.js';
 
 const LiquidChromeCanvas = lazy(() => import('../three/LiquidChromeCanvas'));
@@ -12,6 +18,7 @@ const LiquidChromeCanvas = lazy(() => import('../three/LiquidChromeCanvas'));
 export function HeroSection() {
   const heroRef = useRef(null);
   const scrollProgressRef = useRef(0);
+  const prefersReducedMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -19,8 +26,14 @@ export function HeroSection() {
   });
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    scrollProgressRef.current = latest;
+    scrollProgressRef.current = prefersReducedMotion ? 0 : latest;
   });
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      scrollProgressRef.current = 0;
+    }
+  }, [prefersReducedMotion]);
 
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 48]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.85, 1], [1, 0.72, 0.35]);
@@ -47,7 +60,7 @@ export function HeroSection() {
 
       {/* Central Hero Headline & Intent Statement */}
       <m.div
-        style={{ y: contentY, opacity: contentOpacity }}
+        style={prefersReducedMotion ? undefined : { y: contentY, opacity: contentOpacity }}
         className="relative z-10 max-w-4xl flex flex-col gap-space-md my-auto pt-space-xl pointer-events-none"
       >
         <div className="flex items-center gap-space-xs">

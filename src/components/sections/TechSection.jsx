@@ -34,10 +34,10 @@ export function TechSection() {
         {TECH_GROUPS.map((group, index) => (
           <RevealBlock key={group.id} delay={index * 0.06} className="h-full">
             <div className="p-space-lg rounded bg-surface-container-low flex flex-col gap-space-md h-full">
-              <div className="flex items-center justify-between gap-space-sm">
-                <span className="font-mono-code text-mono-code text-outline uppercase tracking-wider">
+              <div className="flex flex-wrap items-center justify-between gap-x-space-sm gap-y-space-xs">
+                <h3 className="font-mono-code text-mono-code text-outline uppercase tracking-wider">
                   {group.title}
-                </span>
+                </h3>
                 <span
                   className="material-symbols-outlined text-[20px] text-outline"
                   aria-hidden="true"
@@ -54,7 +54,7 @@ export function TechSection() {
                 {group.items.map((item) => (
                   <div
                     key={item.name}
-                    className="flex items-center justify-between py-1.5 px-2 rounded hover:bg-surface-container transition-colors"
+                    className="flex flex-wrap items-center justify-between gap-x-space-sm gap-y-space-xs py-1.5 px-2 rounded hover:bg-surface-container transition-colors"
                   >
                     <span className="font-body-sm text-body-sm text-primary font-medium">
                       {item.name}
@@ -73,10 +73,10 @@ export function TechSection() {
         <RevealBlock delay={TECH_GROUPS.length * 0.06} className="h-full">
           <div className="p-space-lg rounded bg-surface-container-low flex flex-col justify-between h-full">
             <div className="flex flex-col gap-space-xs">
-              <div className="flex items-center justify-between gap-space-sm">
-                <span className="font-mono-code text-mono-code text-outline uppercase tracking-wider">
+              <div className="flex flex-wrap items-center justify-between gap-x-space-sm gap-y-space-xs">
+                <h3 className="font-mono-code text-mono-code text-outline uppercase tracking-wider">
                   {CONTINUOUS_LEARNING.title}
-                </span>
+                </h3>
                 <span
                   className="material-symbols-outlined text-[20px] text-primary"
                   aria-hidden="true"
@@ -104,7 +104,7 @@ export function TechSection() {
               </div>
             </div>
 
-            <div className="pt-space-md flex items-center justify-between gap-space-sm font-mono-tag text-mono-tag text-outline uppercase">
+            <div className="pt-space-md flex flex-wrap items-center justify-between gap-x-space-sm gap-y-space-xs font-mono-tag text-mono-tag text-outline uppercase">
               {CONTINUOUS_LEARNING.footerTags.map((tag) => (
                 <span key={tag}>{tag}</span>
               ))}

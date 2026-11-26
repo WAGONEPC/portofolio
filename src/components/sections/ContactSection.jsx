@@ -50,7 +50,6 @@ export function ContactSection() {
               id="email-copy-btn"
               data-email={CONTACT_EMAIL}
               title="Click to copy email address"
-              aria-live="polite"
               whileTap={{ scale: 0.98 }}
               onClick={() => copyText(CONTACT_EMAIL)}
               className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-between gap-space-md px-8 py-4 rounded-full bg-primary text-on-primary hover:bg-secondary-fixed transition-all duration-300 shadow-lg shadow-black/50 group cursor-pointer"
@@ -69,6 +68,9 @@ export function ContactSection() {
                 {copied ? 'done' : 'north_east'}
               </span>
             </m.button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {copied ? `Email address ${CONTACT_EMAIL} copied to clipboard` : ''}
+            </span>
 
             <div className="flex flex-wrap items-center gap-x-space-md gap-y-space-xs w-full justify-start pt-space-xs">
               {externalLinks.map((link) => (

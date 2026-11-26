@@ -16,8 +16,9 @@ export function ChapterHud({
     restDelta: 0.001,
   });
 
+  const safeTotal = Math.max(1, Number(totalChapters) || 5);
   const chapterNumber = activeChapter?.number ?? '01';
-  const totalFormatted = String(totalChapters).padStart(2, '0');
+  const totalFormatted = String(safeTotal).padStart(2, '0');
   const chapterLabel = activeChapter?.shortLabel ?? '';
 
   return (
@@ -25,7 +26,7 @@ export function ChapterHud({
       data-testid="chapter-hud"
       aria-label="Reading progress"
       aria-hidden={!visible}
-      className={`fixed bottom-5 right-gutter z-40 transition-all duration-300 ${
+      className={`fixed bottom-5 right-gutter z-40 transition-all duration-300 motion-reduce:transition-none ${
         visible
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'pointer-events-none opacity-0 translate-y-2'

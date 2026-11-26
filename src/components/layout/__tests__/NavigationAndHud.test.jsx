@@ -73,6 +73,10 @@ describe('Layout & Scrollytelling Chrome', () => {
 
       const drawer = await screen.findByRole('dialog', { name: /mobile navigation/i });
       expect(drawer).toHaveAttribute('id', 'mobile-nav-drawer');
+      expect(drawer).toHaveClass('overflow-y-auto');
+      const mobileNav = within(drawer).getByRole('navigation', { name: /mobile/i });
+      expect(mobileNav).toHaveClass('py-space-lg');
+      expect(mobileNav).not.toHaveClass('my-auto');
       expect(within(drawer).getByRole('link', { name: /Projects/i })).toHaveClass(
         'text-primary',
         'font-medium',
@@ -224,6 +228,7 @@ describe('Layout & Scrollytelling Chrome', () => {
       expect(hud).toHaveTextContent('[ 03 / 05 ]');
       expect(hud).toHaveTextContent(chapterThree.shortLabel);
       expect(hud).toHaveAttribute('aria-hidden', 'false');
+      expect(hud).toHaveClass('bottom-5', 'right-gutter', 'motion-reduce:transition-none');
       expect(hud).not.toHaveClass('opacity-0', 'pointer-events-none');
 
       const progressBar = screen.getByTestId('chapter-hud-progress');
@@ -233,12 +238,13 @@ describe('Layout & Scrollytelling Chrome', () => {
         <MotionWrapper>
           <ChapterHud
             activeChapter={chapterThree}
-            totalChapters={CHAPTERS.length}
+            totalChapters={0}
             visible={false}
           />
         </MotionWrapper>,
       );
 
+      expect(hud).toHaveTextContent('[ 03 / 05 ]');
       expect(hud).toHaveClass('pointer-events-none', 'opacity-0');
       expect(hud).toHaveAttribute('aria-hidden', 'true');
     });

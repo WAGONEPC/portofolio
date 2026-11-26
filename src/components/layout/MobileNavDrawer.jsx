@@ -175,7 +175,7 @@ export function MobileNavDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed top-0 right-0 bottom-0 w-full max-w-xs bg-surface-container-low border-l border-surface-variant p-gutter flex flex-col justify-between shadow-2xl"
+            className="fixed top-0 right-0 bottom-0 w-full max-w-xs bg-surface-container-low border-l border-surface-variant p-gutter flex flex-col justify-between overflow-y-auto shadow-2xl"
           >
             <div className="flex items-center justify-between pb-space-md border-b border-surface-container-high">
               <span className="font-mono-tag text-mono-tag tracking-widest uppercase text-on-surface-variant">
@@ -194,7 +194,7 @@ export function MobileNavDrawer({
               </button>
             </div>
 
-            <nav aria-label="Mobile" className="flex flex-col gap-space-xs my-auto py-space-lg">
+            <nav aria-label="Mobile" className="flex flex-col gap-space-xs py-space-lg">
               {NAV_LINKS.map((link, index) => {
                 const isActive = link.chapterId === activeChapterId;
                 const chapterIndex = String(index + 1).padStart(2, '0');

@@ -21,6 +21,41 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
     }
 
     const intersectingRatios = new Map();
+    const lastChapter = chapters[chapters.length - 1];
+
+    const isNearBottom = () => {
+      const docEl = document.documentElement;
+      if (!docEl) return false;
+      return (
+        window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >= docEl.scrollHeight - 24
+      );
+    };
+
+    const selectBestIntersectingChapter = () => {
+      if (intersectingRatios.size === 0) return;
+
+      let bestId = null;
+      let bestRatio = -1;
+      for (const [id, ratio] of intersectingRatios.entries()) {
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          bestId = id;
+        }
+      }
+
+      if (bestId) {
+        setActiveChapterId(bestId);
+      }
+    };
+
+    const syncActiveChapter = () => {
+      if (lastChapter?.id && isNearBottom()) {
+        setActiveChapterId(lastChapter.id);
+        return;
+      }
+      selectBestIntersectingChapter();
+    };
 
     const sectionObserver = new IntersectionObserver(
       (entries) => {
@@ -35,22 +70,12 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
           }
         }
 
-        if (intersectingRatios.size === 0) return;
-
-        let bestId = null;
-        let bestRatio = -1;
-        for (const [id, ratio] of intersectingRatios.entries()) {
-          if (ratio > bestRatio) {
-            bestRatio = ratio;
-            bestId = id;
-          }
-        }
-
-        if (bestId) {
-          setActiveChapterId(bestId);
-        }
+        syncActiveChapter();
       },
-      { rootMargin: '-20% 0px -65% 0px' },
+      {
+        rootMargin: '-20% 0px -65% 0px',
+        threshold: [0, 0.1, 0.25, 0.5, 0.75],
+      },
     );
 
     for (const chapter of chapters) {
@@ -59,6 +84,23 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
         sectionObserver.observe(element);
       }
     }
+
+    let rafId = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          syncActiveChapter();
+        });
+      } else {
+        syncActiveChapter();
+      }
+    };
+
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    syncActiveChapter();
 
     const heroElement = document.getElementById(heroId);
     let heroObserver = null;
@@ -83,6 +125,12 @@ export function useActiveChapter(chapters = [], heroId = 'hero-section') {
     return () => {
       sectionObserver.disconnect();
       heroObserver?.disconnect();
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
     };
   }, [chapters, heroId]);
 

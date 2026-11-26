@@ -370,9 +370,20 @@ describe('LiquidChromeCanvas', () => {
     expect(threeMock.state.renderers).toHaveLength(1);
     const renderer = threeMock.state.renderers[0];
     expect(renderer.setPixelRatio).toHaveBeenCalledTimes(1);
+    expect(renderer.setPixelRatio.mock.invocationCallOrder[0]).toBeLessThan(
+      renderer.setSize.mock.invocationCallOrder[0],
+    );
     const pixelRatioArg = renderer.setPixelRatio.mock.calls[0][0];
     expect(pixelRatioArg).toBe(2);
     expect(pixelRatioArg).toBeLessThanOrEqual(2);
+
+    setViewport({ width: 390, height: 844, dpr: 3 });
+    window.dispatchEvent(new Event('resize'));
+    expect(renderer.setPixelRatio).toHaveBeenCalledTimes(2);
+    expect(renderer.setSize).toHaveBeenCalledTimes(2);
+    expect(renderer.setPixelRatio.mock.invocationCallOrder[1]).toBeLessThan(
+      renderer.setSize.mock.invocationCallOrder[1],
+    );
   });
 
   it('renders a single static frame without scheduling requestAnimationFrame when prefers-reduced-motion is reduce', () => {

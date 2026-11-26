@@ -38,6 +38,7 @@ describe('useActiveChapter', () => {
   afterEach(() => {
     globalThis.IntersectionObserver = originalIntersectionObserver;
     document.body.innerHTML = '';
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -50,6 +51,7 @@ describe('useActiveChapter', () => {
     expect(result.current.isPastHero).toBe(false);
     expect(observerInstances).toHaveLength(2);
     expect(observerInstances[0].options.rootMargin).toBe('-20% 0px -65% 0px');
+    expect(observerInstances[0].options.threshold).toEqual([0, 0.1, 0.25, 0.5, 0.75]);
     expect(observerInstances[1].options.threshold).toBe(0.15);
   });
 
@@ -167,6 +169,135 @@ describe('useActiveChapter', () => {
     expect(result.current.activeChapter).toEqual(CHAPTERS[0]);
     expect(result.current.isPastHero).toBe(false);
     expect(() => unmount()).not.toThrow();
+  });
+
+  it('activates chapter 05 (#contact) near document bottom even while #tech still intersects, and restores section tracking when scrolling back up', () => {
+    vi.useFakeTimers();
+    const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const originalInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    const originalScrollHeight = Object.getOwnPropertyDescriptor(
+      document.documentElement,
+      'scrollHeight',
+    );
+
+    const setScrollMetrics = ({ scrollY, innerHeight, scrollHeight }) => {
+      Object.defineProperty(window, 'scrollY', {
+        configurable: true,
+        writable: true,
+        value: scrollY,
+      });
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        writable: true,
+        value: innerHeight,
+      });
+      Object.defineProperty(document.documentElement, 'scrollHeight', {
+        configurable: true,
+        writable: true,
+        value: scrollHeight,
+      });
+    };
+
+    try {
+      setScrollMetrics({ scrollY: 2200, innerHeight: 900, scrollHeight: 4000 });
+
+      const { result } = renderHook(() => useActiveChapter(CHAPTERS));
+      const sectionObserver = observerInstances[0];
+      const techEl = document.getElementById('tech');
+
+      act(() => {
+        sectionObserver.trigger([
+          {
+            target: techEl,
+            isIntersecting: true,
+            intersectionRatio: 0.45,
+          },
+        ]);
+      });
+
+      expect(result.current.activeChapterId).toBe('tech');
+      expect(result.current.activeChapter.number).toBe('04');
+
+      // Scroll within 24px of document bottom while #tech remains intersecting
+      setScrollMetrics({ scrollY: 3080, innerHeight: 900, scrollHeight: 4000 });
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+        vi.advanceTimersByTime(20);
+      });
+
+      expect(result.current.activeChapterId).toBe('contact');
+      expect(result.current.activeChapter.number).toBe('05');
+
+      // Subsequent IntersectionObserver updates while still at bottom keep chapter 05 active
+      act(() => {
+        sectionObserver.trigger([
+          {
+            target: techEl,
+            isIntersecting: true,
+            intersectionRatio: 0.25,
+          },
+        ]);
+      });
+      expect(result.current.activeChapterId).toBe('contact');
+
+      // Scroll back above bottom threshold -> restores active section tracking from intersectingRatios
+      setScrollMetrics({ scrollY: 2500, innerHeight: 900, scrollHeight: 4000 });
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+        vi.advanceTimersByTime(20);
+      });
+
+      expect(result.current.activeChapterId).toBe('tech');
+      expect(result.current.activeChapter.number).toBe('04');
+
+      // Resize growing viewport into bottom threshold also activates chapter 05
+      setScrollMetrics({ scrollY: 2500, innerHeight: 1480, scrollHeight: 4000 });
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+        vi.advanceTimersByTime(20);
+      });
+
+      expect(result.current.activeChapterId).toBe('contact');
+      expect(result.current.activeChapter.number).toBe('05');
+    } finally {
+      if (originalScrollY) {
+        Object.defineProperty(window, 'scrollY', originalScrollY);
+      } else {
+        delete window.scrollY;
+      }
+      if (originalInnerHeight) {
+        Object.defineProperty(window, 'innerHeight', originalInnerHeight);
+      } else {
+        delete window.innerHeight;
+      }
+      if (originalScrollHeight) {
+        Object.defineProperty(
+          document.documentElement,
+          'scrollHeight',
+          originalScrollHeight,
+        );
+      } else {
+        delete document.documentElement.scrollHeight;
+      }
+    }
+  });
+
+  it('removes scroll/resize listeners and cancels pending rAF on unmount', () => {
+    vi.useFakeTimers();
+    const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame');
+
+    const { unmount } = renderHook(() => useActiveChapter(CHAPTERS));
+
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+
+    unmount();
+
+    expect(cancelRafSpy).toHaveBeenCalledTimes(1);
+    expect(removeListenerSpy).toHaveBeenCalledWith('scroll', expect.any(Function));
+    expect(removeListenerSpy).toHaveBeenCalledWith('resize', expect.any(Function));
   });
 });
 

@@ -79,7 +79,12 @@ export function ProjectsSection() {
               key={project.id}
               initial={{ opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              exit={{
+                opacity: 0,
+                y: -8,
+                scale: 0.98,
+                transition: { duration: 0.16, delay: 0 },
+              }}
               transition={{
                 duration: 0.24,
                 delay: index * 0.03,
@@ -105,7 +110,7 @@ export function ProjectsSection() {
 
               <div className="p-space-lg flex flex-col justify-between flex-1 gap-space-md">
                 <div className="flex flex-col gap-space-xs">
-                  <div className="flex items-center justify-between gap-space-sm text-outline font-mono-label text-mono-label uppercase tracking-widest">
+                  <div className="flex flex-wrap items-center justify-between gap-x-space-sm gap-y-space-xs text-outline font-mono-label text-mono-label uppercase tracking-widest">
                     <span>{project.categoryLine}</span>
                     <span>{project.metaRight}</span>
                   </div>
@@ -129,7 +134,7 @@ export function ProjectsSection() {
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between pt-space-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-x-space-sm gap-y-space-xs pt-space-xs">
                     <a
                       className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 font-mono-code text-mono-code text-primary hover:text-on-surface-variant transition-colors group/link"
                       href={project.ctaHref}

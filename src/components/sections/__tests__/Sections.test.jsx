@@ -14,6 +14,19 @@ import { PILLARS } from '../../../data/pillars.js';
 import { PROJECT_FILTERS, PROJECTS } from '../../../data/projects.js';
 import { CONTINUOUS_LEARNING, TECH_GROUPS } from '../../../data/techStack.js';
 
+const motionMockState = vi.hoisted(() => ({
+  reducedMotion: false,
+}));
+
+vi.mock('motion/react', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useReducedMotion: () =>
+      motionMockState.reducedMotion || actual.useReducedMotion(),
+  };
+});
+
 vi.mock('../../three/LiquidChromeCanvas', () => ({
   default: function MockLiquidChromeCanvas() {
     return <div data-testid="mock-liquid-chrome" aria-hidden="true" />;
@@ -36,6 +49,7 @@ function renderWithMotion(ui) {
 
 describe('Narrative Sections & App Integration', () => {
   afterEach(() => {
+    motionMockState.reducedMotion = false;
     cleanup();
     vi.restoreAllMocks();
     vi.useRealTimers();
@@ -52,6 +66,7 @@ describe('Narrative Sections & App Integration', () => {
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading).toHaveTextContent(/BEYOND\s*THE INTERFACE\./i);
       expect(heading).toHaveClass('text-display-xl-mobile', 'md:text-display-xl');
+      expect(heading.parentElement).toHaveAttribute('style');
 
       expect(screen.getByText('[ 01 / 05 ]')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /EXPLORE MY WORK/i })).toHaveAttribute(
@@ -61,6 +76,19 @@ describe('Narrative Sections & App Integration', () => {
 
       // Lazy Three.js should not block initial text paint
       expect(screen.queryByTestId('mock-liquid-chrome')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
+    });
+
+    it('omits scroll transform style on Hero content when prefers-reduced-motion is active', async () => {
+      motionMockState.reducedMotion = true;
+
+      renderWithMotion(<HeroSection />);
+
+      const heading = screen.getByRole('heading', { level: 1 });
+      const heroContent = heading.parentElement;
+      expect(heroContent).not.toHaveAttribute('style');
+      expect(heroContent.style.transform).toBe('');
+      expect(heroContent.style.opacity).toBe('');
       expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
     });
   });
@@ -166,14 +194,24 @@ describe('Narrative Sections & App Integration', () => {
       expect(heading).toHaveTextContent('TOOLS I WORK WITH');
       expect(heading).toHaveClass('text-headline-lg-mobile', 'md:text-headline-lg');
 
+      const cardHeadings = within(section).getAllByRole('heading', { level: 3 });
+      expect(cardHeadings).toHaveLength(TECH_GROUPS.length + 1);
+
       for (const group of TECH_GROUPS) {
-        expect(screen.getByText(group.title)).toBeInTheDocument();
+        expect(
+          within(section).getByRole('heading', { level: 3, name: group.title }),
+        ).toBeInTheDocument();
         for (const item of group.items) {
           expect(screen.getByText(item.name)).toBeInTheDocument();
         }
       }
 
-      expect(screen.getByText(CONTINUOUS_LEARNING.title)).toBeInTheDocument();
+      expect(
+        within(section).getByRole('heading', {
+          level: 3,
+          name: CONTINUOUS_LEARNING.title,
+        }),
+      ).toBeInTheDocument();
       for (const item of CONTINUOUS_LEARNING.items) {
         expect(screen.getByText(item)).toBeInTheDocument();
       }
@@ -231,6 +269,11 @@ describe('Narrative Sections & App Integration', () => {
       const button = document.getElementById('email-copy-btn');
       expect(button).toHaveTextContent("LET'S TALK");
       expect(button).toHaveAttribute('data-email', CONTACT_EMAIL);
+      expect(button).not.toHaveAttribute('aria-live');
+
+      const liveStatus = within(section).getByRole('status');
+      expect(liveStatus).toHaveAttribute('aria-live', 'polite');
+      expect(liveStatus).toHaveTextContent('');
 
       await act(async () => {
         fireEvent.click(button);
@@ -240,12 +283,16 @@ describe('Narrative Sections & App Integration', () => {
       expect(writeText).toHaveBeenCalledWith(CONTACT_EMAIL);
       expect(button).toHaveTextContent('COPIED TO CLIPBOARD');
       expect(document.getElementById('email-btn-icon')).toHaveTextContent('done');
+      expect(liveStatus).toHaveTextContent(
+        `Email address ${CONTACT_EMAIL} copied to clipboard`,
+      );
 
       act(() => {
         vi.advanceTimersByTime(2200);
       });
       expect(button).toHaveTextContent("LET'S TALK");
       expect(document.getElementById('email-btn-icon')).toHaveTextContent('north_east');
+      expect(liveStatus).toHaveTextContent('');
     });
 
     it('falls back to mailto:hello@technologist.dev when clipboard write rejects', async () => {

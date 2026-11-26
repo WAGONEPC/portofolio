@@ -209,8 +209,8 @@ export default function LiquidChromeCanvas({ heroRef, scrollProgressRef }) {
         alpha: true,
         powerPreference: 'high-performance',
       });
-      renderer.setSize(width, height);
       renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(width, height);
       renderer.setClearColor(BACKDROP_COLOR, 1.0);
 
       const scene = new Scene();
@@ -316,8 +316,8 @@ export default function LiquidChromeCanvas({ heroRef, scrollProgressRef }) {
         const { pixelRatio: nextRatio } = getViewportProfile(window.innerWidth);
         camera.aspect = nextWidth / nextHeight;
         camera.updateProjectionMatrix();
-        renderer.setSize(nextWidth, nextHeight);
         renderer.setPixelRatio(nextRatio);
+        renderer.setSize(nextWidth, nextHeight);
 
         if (prefersReducedMotion) {
           renderer.render(scene, camera);
