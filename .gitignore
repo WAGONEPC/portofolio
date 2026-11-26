@@ -20,3 +20,9 @@ desktop.ini
 # Local git worktrees
 .worktrees/
 
+# Dependencies and build outputs
+node_modules/
+dist/
+dist-ssr/
+*.local
+
