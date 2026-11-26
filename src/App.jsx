@@ -6,6 +6,7 @@ import { Footer } from './components/layout/Footer.jsx';
 import { ChapterHud } from './components/scrollytelling/ChapterHud.jsx';
 import { HeroSection } from './components/sections/HeroSection.jsx';
 import { PhilosophySection } from './components/sections/PhilosophySection.jsx';
+import { TechToolsMarquee } from './components/sections/TechToolsMarquee.jsx';
 import { ProjectsSection } from './components/sections/ProjectsSection.jsx';
 import { TechSection } from './components/sections/TechSection.jsx';
 import { ContactSection } from './components/sections/ContactSection.jsx';
@@ -28,6 +29,7 @@ export default function App() {
             <div className="flex flex-col w-full text-on-surface">
               <HeroSection />
               <PhilosophySection />
+              <TechToolsMarquee />
               <ProjectsSection />
               <TechSection />
               <ContactSection />

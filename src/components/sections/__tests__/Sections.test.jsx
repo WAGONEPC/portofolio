@@ -5,12 +5,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { HeroSection } from '../HeroSection.jsx';
 import { PhilosophySection } from '../PhilosophySection.jsx';
+import { TechToolsMarquee } from '../TechToolsMarquee.jsx';
 import { ProjectsSection } from '../ProjectsSection.jsx';
 import { TechSection } from '../TechSection.jsx';
 import { ContactSection } from '../ContactSection.jsx';
 import App from '../../../App.jsx';
 import { BRAND, CHAPTERS, CONTACT_EMAIL } from '../../../data/navigation.js';
 import { PILLARS } from '../../../data/pillars.js';
+import { DEV_TOOLS_MARQUEE_ITEMS, TECH_STACK_MARQUEE_ITEMS } from '../../../data/marquee.js';
 import { PROJECT_FILTERS, PROJECTS } from '../../../data/projects.js';
 import { CONTINUOUS_LEARNING, TECH_GROUPS } from '../../../data/techStack.js';
 
@@ -110,6 +112,24 @@ describe('Narrative Sections & App Integration', () => {
         expect(screen.getByRole('heading', { level: 3, name: pillar.title })).toBeInTheDocument();
         expect(screen.getByText(pillar.footerLabel)).toBeInTheDocument();
       }
+    });
+  });
+
+  describe('TechToolsMarquee', () => {
+    it('renders dark tech-stack and light dev-tools criss-cross marquee tracks with all items', () => {
+      renderWithMotion(<TechToolsMarquee />);
+
+      const marquee = document.getElementById('tech-marquee');
+      expect(marquee).toBeInTheDocument();
+      expect(marquee).toHaveClass('overflow-hidden');
+      expect(marquee).not.toHaveAttribute('data-chapter');
+
+      for (const item of [...TECH_STACK_MARQUEE_ITEMS, ...DEV_TOOLS_MARQUEE_ITEMS]) {
+        expect(within(marquee).getAllByText(item.name).length).toBeGreaterThanOrEqual(1);
+      }
+
+      expect(marquee.querySelector('.animate-marquee-right')).toBeInTheDocument();
+      expect(marquee.querySelector('.animate-marquee-left')).toBeInTheDocument();
     });
   });
 
@@ -363,6 +383,16 @@ describe('Narrative Sections & App Integration', () => {
       }
 
       expect(document.getElementById('site-footer')).toBeInTheDocument();
+      const philosophyEl = document.getElementById('philosophy');
+      const marqueeEl = document.getElementById('tech-marquee');
+      const projectsEl = document.getElementById('projects');
+      expect(marqueeEl).toBeInTheDocument();
+      expect(
+        philosophyEl.compareDocumentPosition(marqueeEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        marqueeEl.compareDocumentPosition(projectsEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(screen.getByTestId('chapter-hud')).toBeInTheDocument();
       expect(screen.getByText(BRAND.copyright)).toBeInTheDocument();
       expect(await screen.findByTestId('mock-liquid-chrome')).toBeInTheDocument();
@@ -446,6 +476,7 @@ describe('Narrative Sections & App Integration', () => {
 
       const materialLinks = html.match(/Material\+Symbols\+Outlined/g) ?? [];
       expect(materialLinks).toHaveLength(1);
+      expect(html).toContain('devicon@latest/devicon.min.css');
 
       expect(html).not.toContain('cdn.tailwindcss.com');
       expect(html).not.toContain('three.min.js');
