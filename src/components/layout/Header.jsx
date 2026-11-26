@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { BRAND, NAV_LINKS } from '../../data/navigation.js';
 import { MobileNavDrawer } from './MobileNavDrawer.jsx';
 
@@ -8,6 +8,7 @@ import { MobileNavDrawer } from './MobileNavDrawer.jsx';
  */
 export function Header({ activeChapterId = 'hero-section' }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const toggleButtonRef = useRef(null);
 
   const handleCloseDrawer = useCallback(() => {
     setIsDrawerOpen(false);
@@ -74,6 +75,7 @@ export function Header({ activeChapterId = 'hero-section' }) {
             </a>
 
             <button
+              ref={toggleButtonRef}
               type="button"
               onClick={() => setIsDrawerOpen((prev) => !prev)}
               className="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-surface-container border border-surface-variant text-on-surface hover:border-primary transition-colors"
@@ -93,6 +95,7 @@ export function Header({ activeChapterId = 'hero-section' }) {
         isOpen={isDrawerOpen}
         onClose={handleCloseDrawer}
         activeChapterId={activeChapterId}
+        returnFocusRef={toggleButtonRef}
       />
     </>
   );

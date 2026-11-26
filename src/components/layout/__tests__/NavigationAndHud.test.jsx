@@ -161,6 +161,52 @@ describe('Layout & Scrollytelling Chrome', () => {
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it('moves focus into the drawer on open, traps Tab/Shift+Tab, and restores focus to toggle on Escape or close button', async () => {
+      renderWithMotion(<Header activeChapterId="projects" />);
+
+      const toggleButton = screen.getByRole('button', { name: /open navigation menu/i });
+      toggleButton.focus();
+      expect(toggleButton).toHaveFocus();
+
+      fireEvent.click(toggleButton);
+
+      const drawer = await screen.findByRole('dialog', { name: /mobile navigation/i });
+      const closeButton = within(drawer).getByRole('button', { name: /close navigation menu/i });
+      const lastLink = within(drawer).getByRole('link', { name: /Let's Talk/i });
+
+      // Focus moves inside the drawer on open
+      expect(closeButton).toHaveFocus();
+
+      // Shift+Tab from first focusable wraps to last focusable inside drawer
+      fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+      expect(lastLink).toHaveFocus();
+
+      // Tab from last focusable wraps back to first focusable inside drawer
+      fireEvent.keyDown(window, { key: 'Tab' });
+      expect(closeButton).toHaveFocus();
+
+      // Escape restores focus to the mobile toggle button
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+      });
+      expect(toggleButton).toHaveFocus();
+
+      // Re-open and close via close button -> restores focus to toggle button
+      fireEvent.click(toggleButton);
+      const reopenedDrawer = await screen.findByRole('dialog', { name: /mobile navigation/i });
+      const reopenedCloseButton = within(reopenedDrawer).getByRole('button', {
+        name: /close navigation menu/i,
+      });
+      expect(reopenedCloseButton).toHaveFocus();
+
+      fireEvent.click(reopenedCloseButton);
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+      });
+      expect(toggleButton).toHaveFocus();
+    });
   });
 
   describe('ChapterHud', () => {
